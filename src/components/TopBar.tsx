@@ -36,8 +36,8 @@ export const TopBar: React.FC<TopBarProps> = ({
           className="flex items-center space-x-2 cursor-pointer group"
           title="Ver Landing Page y Descargar APK v1.0.0"
         >
-          <div className="w-9 h-9 rounded-xl bg-duo-green flex items-center justify-center text-white shadow-duo-btn-sm font-bold text-lg group-hover:scale-105 transition-transform">
-            🎵
+          <div className="w-9 h-9 rounded-xl bg-duo-green overflow-hidden flex items-center justify-center shadow-duo-btn-sm group-hover:scale-105 transition-transform">
+            <img src="./logo.png" alt="MusicGo!" className="w-full h-full object-cover" />
           </div>
           <div>
             <h1 className="font-extrabold text-lg text-slate-800 dark:text-white leading-none font-['Fredoka'] tracking-wide group-hover:text-duo-green transition-colors">

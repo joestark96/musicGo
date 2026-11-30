@@ -117,8 +117,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
       <header className="sticky top-0 z-50 bg-white/90 dark:bg-[#131f24]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-8 py-3.5 transition-colors">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center space-x-2.5 cursor-pointer" onClick={onStartApp}>
-            <div className="w-10 h-10 rounded-2xl bg-duo-green flex items-center justify-center text-white shadow-duo-btn-sm text-xl font-bold">
-              🎵
+            <div className="w-10 h-10 rounded-2xl bg-duo-green overflow-hidden flex items-center justify-center shadow-duo-btn-sm">
+              <img src="./logo.png" alt="MusicGo!" className="w-full h-full object-cover" />
             </div>
             <div>
               <span className="font-extrabold text-xl font-['Fredoka'] tracking-wide text-slate-800 dark:text-white">
