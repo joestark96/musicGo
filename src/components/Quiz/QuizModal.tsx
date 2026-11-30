@@ -27,7 +27,7 @@ export const QuizModal: React.FC<QuizModalProps> = ({
   const [remainingBank, setRemainingBank] = useState<string[]>([]);
   const [matchedPairs, setMatchedPairs] = useState<string[]>([]);
   const [selectedLeft, setSelectedLeft] = useState<string | null>(null);
-  const [status, setStatus] = useState<'idle' | 'correct' | 'wrong' | 'finished'>('idle');
+  const [status, setStatus] = useState<'idle' | 'correct' | 'wrong' | 'finished' | 'out-of-hearts'>('idle');
   const [playedPianoNote, setPlayedPianoNote] = useState<string | null>(null);
   const [errorsCount, setErrorsCount] = useState(0);
   const [shuffledOptions, setShuffledOptions] = useState<ExerciseOption[]>([]);
@@ -130,7 +130,18 @@ export const QuizModal: React.FC<QuizModalProps> = ({
     }
   };
 
+  // If user enters with 0 hearts, immediately show out-of-hearts screen
+  useEffect(() => {
+    if (hearts <= 0 && status === 'idle') {
+      setStatus('out-of-hearts');
+    }
+  }, [hearts, status]);
+
   const handleNextStep = () => {
+    if (hearts <= 0) {
+      setStatus('out-of-hearts');
+      return;
+    }
     if (currentIdx + 1 < lesson.exercises.length) {
       setCurrentIdx(prev => prev + 1);
     } else {
@@ -173,18 +184,22 @@ export const QuizModal: React.FC<QuizModalProps> = ({
   };
 
   const handleSelectRightPair = (pairId: string) => {
-    if (!selectedLeft) return;
+    if (!selectedLeft || status !== 'idle') return;
     if (selectedLeft === pairId) {
       sound.playCorrect();
-      setMatchedPairs(prev => [...prev, pairId]);
+      const nextMatched = [...matchedPairs, pairId];
+      setMatchedPairs(nextMatched);
       setSelectedLeft(null);
+      if (nextMatched.length >= (currentExercise?.pairs?.length || 0)) {
+        setStatus('correct');
+      }
     } else {
       sound.playWrong();
       setSelectedLeft(null);
     }
   };
 
-  if (!currentExercise && status !== 'finished') {
+  if (!currentExercise && status !== 'finished' && status !== 'out-of-hearts') {
     return null;
   }
 
@@ -218,7 +233,24 @@ export const QuizModal: React.FC<QuizModalProps> = ({
 
       {/* Main Exercise View or Finish View */}
       <div className="flex-1 max-w-2xl w-full mx-auto px-4 py-6 flex flex-col justify-center">
-        {status === 'finished' ? (
+        {status === 'out-of-hearts' ? (
+          /* Out of Hearts Screen */
+          <div className="text-center py-8 space-y-6">
+            <div className="text-6xl">💔</div>
+            <h2 className="text-3xl font-extrabold text-slate-800 dark:text-white font-['Fredoka']">
+              ¡Te quedaste sin vidas!
+            </h2>
+            <p className="text-slate-600 dark:text-slate-300 max-w-md mx-auto">
+              No te preocupes, cada error te ayuda a entrenar mejor tu oído. Espera a que se recarguen tus corazones o repasa el mapa para continuar.
+            </p>
+            <button
+              onClick={onClose}
+              className="w-full max-w-sm mx-auto py-3.5 bg-duo-red hover:bg-duo-red-dark text-white font-black text-lg rounded-2xl shadow-duo-btn uppercase tracking-wider transition-transform active:translate-y-1"
+            >
+              Volver al Mapa
+            </button>
+          </div>
+        ) : status === 'finished' ? (
           /* Finished Screen */
           <div className="text-center py-8 space-y-6">
             <div className="text-6xl animate-bounce">🎉</div>
@@ -297,9 +329,18 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                 <PianoKeyboard
                   targetNote={currentExercise.targetPianoNote}
                   highlightTarget={false}
+                  selectedNote={status === 'idle' ? playedPianoNote : null}
+                  wrongNote={status === 'wrong' ? playedPianoNote : null}
+                  correctNote={
+                    status === 'wrong' || status === 'correct'
+                      ? currentExercise.targetPianoNote ?? null
+                      : null
+                  }
                   showLabels="c-only"
                   onNotePress={(note) => {
-                    setPlayedPianoNote(note);
+                    if (status === 'idle') {
+                      setPlayedPianoNote(note);
+                    }
                   }}
                   octavesCount={2}
                   startOctave={4}
@@ -307,7 +348,18 @@ export const QuizModal: React.FC<QuizModalProps> = ({
                 {playedPianoNote && (
                   <div className="text-center">
                     <span className="text-sm font-bold text-slate-600 dark:text-slate-300">
-                      Has tocado: <span className="text-duo-blue font-extrabold">{playedPianoNote}</span>
+                      Has tocado:{' '}
+                      <span
+                        className={`font-extrabold ${
+                          status === 'wrong'
+                            ? 'text-duo-red'
+                            : status === 'correct'
+                            ? 'text-duo-green'
+                            : 'text-duo-blue'
+                        }`}
+                      >
+                        {playedPianoNote}
+                      </span>
                     </span>
                   </div>
                 )}
@@ -439,7 +491,9 @@ export const QuizModal: React.FC<QuizModalProps> = ({
       </div>
 
       {/* Bottom Evaluation Sheet */}
-      {status !== 'finished' && (
+      {status !== 'finished' &&
+        status !== 'out-of-hearts' &&
+        !(status === 'idle' && currentExercise?.type === 'match-pairs') && (
         <div
           className={`border-t p-4 transition-colors duration-200 ${
             status === 'correct'

@@ -7,6 +7,9 @@ interface PianoKeyboardProps {
   activeNotes?: string[];
   targetNote?: string;
   highlightTarget?: boolean; // default false
+  selectedNote?: string | null;
+  wrongNote?: string | null;
+  correctNote?: string | null;
   showLabels?: boolean | 'all' | 'c-only' | 'none'; // default 'all'
   onNotePress?: (note: string) => void;
   notation?: 'solfege' | 'scientific';
@@ -43,6 +46,9 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
   activeNotes = [],
   targetNote,
   highlightTarget = false,
+  selectedNote = null,
+  wrongNote = null,
+  correctNote = null,
   showLabels = 'all',
   onNotePress,
   notation = 'solfege',
@@ -232,6 +238,9 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
         {/* White Keys Row */}
         <div className="flex w-full h-full relative">
           {whiteKeys.map((k) => {
+            const isWrong = wrongNote === k.note;
+            const isCorrect = correctNote === k.note;
+            const isSelected = selectedNote === k.note;
             const isTarget = highlightTarget && targetNote === k.note;
             const isPlaying = pressedNotes.includes(k.note) || activeNotes.includes(k.note);
             const showKeyLabel = shouldShowLabel(k);
@@ -247,7 +256,13 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
                   handlePointerPress(k.note);
                 }}
                 className={`flex-1 flex flex-col justify-end items-center pb-2 border-r border-slate-300 rounded-b-md transition-all duration-75 relative select-none ${
-                  isPlaying
+                  isWrong
+                    ? 'bg-duo-red text-white ring-2 ring-duo-red-dark z-[5]'
+                    : isCorrect
+                    ? 'bg-duo-green text-white ring-2 ring-duo-green-dark z-[5]'
+                    : isSelected
+                    ? 'bg-sky-200 ring-2 ring-duo-blue z-[5]'
+                    : isPlaying
                     ? 'bg-duo-green-light shadow-inner transform translate-y-1'
                     : isTarget
                     ? 'bg-amber-100 ring-2 ring-amber-400'
@@ -263,18 +278,32 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
                   <>
                     <span
                       className={`text-[10px] sm:text-xs font-bold pointer-events-none transition-colors ${
-                        isPlaying ? 'text-duo-green-dark' : 'text-slate-600'
+                        isWrong || isCorrect
+                          ? 'text-white'
+                          : isSelected
+                          ? 'text-duo-blue-dark'
+                          : isPlaying
+                          ? 'text-duo-green-dark'
+                          : 'text-slate-600'
                       }`}
                     >
                       {getLabel(k.note)}
                     </span>
-                    <span className="text-[8px] sm:text-[9px] text-slate-400 font-semibold pointer-events-none">
+                    <span
+                      className={`text-[8px] sm:text-[9px] font-semibold pointer-events-none ${
+                        isWrong || isCorrect ? 'text-white/90' : 'text-slate-400'
+                      }`}
+                    >
                       {k.note}
                     </span>
                   </>
                 )}
                 {!showKeyLabel && k.basePitch === 'C' && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300 pointer-events-none mb-1"></span>
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full pointer-events-none mb-1 ${
+                      isWrong || isCorrect ? 'bg-white' : 'bg-slate-300'
+                    }`}
+                  ></span>
                 )}
               </button>
             );
@@ -283,6 +312,9 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
 
         {/* Black Keys Layer */}
         {blackKeys.map((k) => {
+          const isWrong = wrongNote === k.note;
+          const isCorrect = correctNote === k.note;
+          const isSelected = selectedNote === k.note;
           const isTarget = highlightTarget && targetNote === k.note;
           const isPlaying = pressedNotes.includes(k.note) || activeNotes.includes(k.note);
           const showKeyLabel = shouldShowLabel(k);
@@ -304,7 +336,13 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
                 handlePointerPress(k.note);
               }}
               className={`absolute top-2 sm:top-3 rounded-b-md z-10 flex flex-col justify-end items-center pb-1 shadow-md transition-all duration-75 select-none ${
-                isPlaying
+                isWrong
+                  ? 'bg-duo-red text-white border-x border-b border-duo-red-dark'
+                  : isCorrect
+                  ? 'bg-duo-green text-white border-x border-b border-duo-green-dark'
+                  : isSelected
+                  ? 'bg-duo-blue text-white border-x border-b border-duo-blue-dark'
+                  : isPlaying
                   ? 'bg-duo-green text-white transform translate-y-1'
                   : isTarget
                   ? 'bg-amber-500 text-white'

@@ -328,6 +328,13 @@ export const CompositionPage: React.FC = () => {
   const [activeStep, setActiveStep] = useState<number | null>(null);
   const [savedSongs, setSavedSongs] = useState<SavedComposition[]>([]);
   const isPlayingRef = useRef(false);
+  const topRef = useRef<HTMLDivElement>(null);
+
+  const scrollToPlayer = () => {
+    requestAnimationFrame(() => {
+      topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
 
   useEffect(() => {
     setSavedSongs(storageService.getSavedCompositions());
@@ -582,6 +589,7 @@ export const CompositionPage: React.FC = () => {
       }))
     );
     setSelectedNoteIndex(null);
+    scrollToPlayer();
   };
 
   const handleLoadUserSong = (song: SavedComposition) => {
@@ -591,6 +599,7 @@ export const CompositionPage: React.FC = () => {
     setClef(song.clef || 'treble');
     setNotes(song.notes);
     setSelectedNoteIndex(null);
+    scrollToPlayer();
   };
 
   // Convert for stave renderer
@@ -607,7 +616,7 @@ export const CompositionPage: React.FC = () => {
   return (
     <div className="pb-28 pt-4 px-4 max-w-2xl mx-auto select-none space-y-5">
       {/* Title & Play/Save Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div ref={topRef} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 scroll-mt-4">
         <div>
           <h2 className="text-2xl font-black text-slate-800 dark:text-white font-['Fredoka']">
             Estudio de Composición
