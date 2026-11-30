@@ -524,11 +524,17 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
                 <g
                   className="transition-all duration-200 cursor-pointer"
                   onClick={(e) => {
-                    // Detiene propagación para seleccionar esta nota y no añadir una nueva
-                    e.stopPropagation();
-                    handlePress(item.note);
                     if (allowAddNoteOnStaff && onSelectNote) {
-                      onSelectNote(selectedNoteIndex === index ? null : index);
+                      // Si ya está seleccionada, dejamos pasar el clic al SVG para apilar o mover
+                      if (selectedNoteIndex === index) {
+                        return;
+                      }
+                      e.stopPropagation();
+                      handlePress(item.note);
+                      onSelectNote(index);
+                    } else {
+                      e.stopPropagation();
+                      handlePress(item.note);
                     }
                   }}
                 >
@@ -544,7 +550,7 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
                       stroke="currentColor"
                       strokeWidth="2.5"
                       strokeDasharray="4 3"
-                      className="text-duo-yellow fill-duo-yellow/10"
+                      className="text-duo-yellow fill-duo-yellow/10 pointer-events-none"
                     />
                   )}
 
