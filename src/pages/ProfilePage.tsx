@@ -140,11 +140,29 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         </div>
       </div>
 
-      {/* Settings & Reset */}
-      <div className="bg-white dark:bg-[#1b272c] p-5 rounded-3xl border-2 border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+      {/* Settings, App Info & Reset */}
+      <div className="bg-white dark:bg-[#1b272c] p-5 rounded-3xl border-2 border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
         <h3 className="font-extrabold text-base text-slate-800 dark:text-white font-['Fredoka']">
           Ajustes de la Aplicación
         </h3>
+
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <img src="./logo.png" alt="MusicGo!" className="w-10 h-10 rounded-xl shadow-sm" />
+            <div>
+              <div className="font-extrabold text-sm text-slate-800 dark:text-white font-['Fredoka']">
+                MusicGo!
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                Aprende Música Jugando
+              </div>
+            </div>
+          </div>
+          <span className="px-2.5 py-1 rounded-xl bg-duo-green/15 text-duo-green-dark dark:text-duo-green font-black text-xs">
+            v1.0.1
+          </span>
+        </div>
+
         <button
           onClick={handleResetProgress}
           className="w-full py-3 px-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 text-duo-red font-bold text-sm flex items-center justify-center space-x-2 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all"

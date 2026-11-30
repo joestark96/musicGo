@@ -33,23 +33,14 @@ export const TopBar: React.FC<TopBarProps> = ({
       style={{ paddingTop: 'max(0.625rem, env(safe-area-inset-top))' }}
     >
       <div className="max-w-4xl mx-auto flex items-center justify-between">
-        {/* Brand Logo & Name */}
+        {/* Brand Logo */}
         <div
           onClick={onOpenLanding}
-          className={`flex items-center space-x-2 ${onOpenLanding ? 'cursor-pointer group' : ''}`}
+          className={`flex items-center ${onOpenLanding ? 'cursor-pointer group' : ''}`}
           title={onOpenLanding ? 'Ver Landing Page y Descargar APK v1.0.1' : undefined}
         >
           <div className="w-9 h-9 rounded-xl bg-duo-green overflow-hidden flex items-center justify-center shadow-duo-btn-sm group-hover:scale-105 transition-transform">
             <img src="./logo.png" alt="MusicGo!" className="w-full h-full object-cover" />
-          </div>
-          <div>
-            <h1 className="font-extrabold text-lg text-slate-800 dark:text-white leading-none font-['Fredoka'] tracking-wide group-hover:text-duo-green transition-colors">
-              MusicGo!
-            </h1>
-            <span className="text-[10px] text-duo-green-dark dark:text-duo-green font-bold uppercase tracking-wider flex items-center space-x-1">
-              <span>Aprende Música</span>
-              <span className="text-[9px] bg-duo-green/15 text-duo-green px-1 rounded font-black">v1.0.1</span>
-            </span>
           </div>
         </div>
 
