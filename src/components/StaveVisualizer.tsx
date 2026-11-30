@@ -662,7 +662,7 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
                           const midY = (minY + maxY) / 2;
                           const stemDown = midY <= 70;
                           const stemX = stemDown ? xPos - 7 : xPos + 7;
-                          const stemY1 = stemDown ? maxY : minY;
+                          const stemY1 = stemDown ? minY : maxY;
                           const stemY2 = stemDown ? maxY + 35 : minY - 35;
 
                           return (
@@ -681,7 +681,7 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
                                     : 'text-slate-900 dark:text-white'
                                 }`}
                               />
-                              {isEighth && !isChord && (
+                              {isEighth && (
                                 <path
                                   d={
                                     stemDown
