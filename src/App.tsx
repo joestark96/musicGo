@@ -137,7 +137,7 @@ export const App: React.FC = () => {
           darkMode={darkMode}
           onToggleDarkMode={handleToggleDarkMode}
           onRefillHearts={handleRefillHearts}
-          onOpenLanding={() => setActiveTab('landing')}
+          onOpenLanding={Capacitor.isNativePlatform() ? undefined : () => setActiveTab('landing')}
         />
       )}
 

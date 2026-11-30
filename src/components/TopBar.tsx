@@ -28,13 +28,16 @@ export const TopBar: React.FC<TopBarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#131f24]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-2.5 shadow-sm transition-colors">
+    <header
+      className="sticky top-0 z-40 bg-white/95 dark:bg-[#131f24]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 pb-2.5 shadow-sm transition-colors"
+      style={{ paddingTop: 'max(0.625rem, env(safe-area-inset-top))' }}
+    >
       <div className="max-w-4xl mx-auto flex items-center justify-between">
         {/* Brand Logo & Name */}
         <div
           onClick={onOpenLanding}
-          className="flex items-center space-x-2 cursor-pointer group"
-          title="Ver Landing Page y Descargar APK v1.0.0"
+          className={`flex items-center space-x-2 ${onOpenLanding ? 'cursor-pointer group' : ''}`}
+          title={onOpenLanding ? 'Ver Landing Page y Descargar APK v1.0.1' : undefined}
         >
           <div className="w-9 h-9 rounded-xl bg-duo-green overflow-hidden flex items-center justify-center shadow-duo-btn-sm group-hover:scale-105 transition-transform">
             <img src="./logo.png" alt="MusicGo!" className="w-full h-full object-cover" />

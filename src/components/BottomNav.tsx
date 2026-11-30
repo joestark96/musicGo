@@ -12,6 +12,7 @@ import {
   MoreHorizontal,
   Smartphone
 } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 import { sound } from '../services/sound';
 
 export type NavTab =
@@ -61,7 +62,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) 
     { id: 'compose' as NavTab, label: 'Componer', icon: Music2 },
   ];
 
-  const moreTabs = [
+  const allMoreTabs = [
     { id: 'eartraining' as NavTab, label: 'Entrenamiento Auditivo', desc: 'Identifica notas, acordes e intervalos', icon: Headphones, color: 'text-indigo-500 bg-indigo-50 dark:bg-indigo-950/40' },
     { id: 'circle' as NavTab, label: 'Círculo de Quintas', desc: 'Rueda armónica de tonalidades', icon: CircleDot, color: 'text-amber-500 bg-amber-50 dark:bg-amber-950/40' },
     { id: 'theory' as NavTab, label: 'Manual de Teoría', desc: 'Guía completa con ejemplos sonoros', icon: BookOpen, color: 'text-sky-500 bg-sky-50 dark:bg-sky-950/40' },
@@ -69,6 +70,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) 
     { id: 'profile' as NavTab, label: 'Mi Perfil y Logros', desc: 'Estadísticas, insignias y racha', icon: User, color: 'text-purple-500 bg-purple-50 dark:bg-purple-950/40' },
     { id: 'landing' as NavTab, label: 'Landing Page & APK', desc: 'Página oficial y descarga directa de APK v1.0.1', icon: Smartphone, color: 'text-teal-500 bg-teal-50 dark:bg-teal-950/40' },
   ];
+
+  const moreTabs = Capacitor.isNativePlatform()
+    ? allMoreTabs.filter(t => t.id !== 'landing')
+    : allMoreTabs;
 
   const isMoreActive = moreTabs.some(t => t.id === activeTab);
 
@@ -127,7 +132,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) 
       )}
 
       {/* Main Bottom Bar */}
-      <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#131f24]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-lg">
+      <nav
+        className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#131f24]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 pt-1.5 shadow-lg"
+        style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
+      >
         <div className="max-w-md mx-auto flex items-center justify-around">
           {mainTabs.map((tab) => {
             const Icon = tab.icon;
