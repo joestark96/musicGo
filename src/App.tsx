@@ -32,10 +32,10 @@ setupIonicReact({
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>(() => {
-    if (typeof window !== 'undefined' && (window.location.search.includes('landing') || window.location.hash.includes('landing'))) {
-      return 'landing';
+    if (typeof window !== 'undefined' && (window.location.search.includes('app') || window.location.hash.includes('app'))) {
+      return 'roadmap';
     }
-    return 'roadmap';
+    return 'landing';
   });
   const [profile, setProfile] = useState<UserProfile>(() => storageService.getProfile());
   const [activeQuizLesson, setActiveQuizLesson] = useState<LessonNode | null>(null);
