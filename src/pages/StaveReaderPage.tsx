@@ -6,20 +6,21 @@ import { Zap, RotateCcw, Trophy, CheckCircle, HelpCircle } from 'lucide-react';
 
 const TREBLE_NOTES = ['C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5', 'D5', 'E5', 'F5', 'G5'];
 const BASS_NOTES = ['E2', 'F2', 'G2', 'A2', 'B2', 'C3', 'D3', 'E3', 'F3', 'G3', 'A3', 'B3', 'C4'];
+const ALTO_NOTES = ['F3', 'G3', 'A3', 'B3', 'C4', 'D4', 'E4', 'F4', 'G4', 'A4', 'B4', 'C5'];
 
 const NOTE_NAMES_MAP: Record<string, string> = {
   'C': 'Do', 'D': 'Re', 'E': 'Mi', 'F': 'Fa', 'G': 'Sol', 'A': 'La', 'B': 'Si'
 };
 
 export const StaveReaderPage: React.FC = () => {
-  const [clef, setClef] = useState<'treble' | 'bass'>('treble');
+  const [clef, setClef] = useState<'treble' | 'bass' | 'alto'>('treble');
   const [currentNote, setCurrentNote] = useState<string>('G4');
   const [streak, setStreak] = useState<number>(0);
   const [bestStreak, setBestStreak] = useState<number>(0);
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
   const [inputMode, setInputMode] = useState<'buttons' | 'piano'>('buttons');
 
-  const notesPool = clef === 'treble' ? TREBLE_NOTES : BASS_NOTES;
+  const notesPool = clef === 'treble' ? TREBLE_NOTES : clef === 'bass' ? BASS_NOTES : ALTO_NOTES;
 
   const nextRandomNote = () => {
     let next: string;
@@ -125,6 +126,16 @@ export const StaveReaderPage: React.FC = () => {
           >
             𝄢 Clave de Fa
           </button>
+          <button
+            onClick={() => setClef('alto')}
+            className={`px-3 py-1.5 rounded-xl font-extrabold text-xs transition-all ${
+              clef === 'alto'
+                ? 'bg-white dark:bg-slate-700 text-duo-purple shadow-sm'
+                : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+            }`}
+          >
+            𝄡 Clave de Do
+          </button>
         </div>
 
         {/* Input mode: Buttons vs Piano */}
@@ -174,7 +185,14 @@ export const StaveReaderPage: React.FC = () => {
         />
 
         <div className="mt-2 text-center text-xs font-semibold text-slate-400">
-          Toca el pentagrama para escuchar la nota
+          Toca el pentagrama para escuchar la nota •{' '}
+          <span className="text-slate-500 dark:text-slate-300 font-bold">
+            {clef === 'treble'
+              ? '2ª línea = Sol (G4)'
+              : clef === 'bass'
+              ? '4ª línea = Fa (F3)'
+              : '3ª línea central = Do (C4)'}
+          </span>
         </div>
       </div>
 
@@ -203,7 +221,7 @@ export const StaveReaderPage: React.FC = () => {
             Toca la nota correcta en el piano
           </div>
           <PianoKeyboard
-            startOctave={clef === 'treble' ? 4 : 2}
+            startOctave={clef === 'treble' ? 4 : clef === 'alto' ? 3 : 2}
             octavesCount={2}
             showLabels="c-only"
             highlightTarget={false}

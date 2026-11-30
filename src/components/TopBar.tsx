@@ -45,7 +45,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             </h1>
             <span className="text-[10px] text-duo-green-dark dark:text-duo-green font-bold uppercase tracking-wider flex items-center space-x-1">
               <span>Aprende Música</span>
-              <span className="text-[9px] bg-duo-green/15 text-duo-green px-1 rounded font-black">v1.0.0</span>
+              <span className="text-[9px] bg-duo-green/15 text-duo-green px-1 rounded font-black">v1.0.1</span>
             </span>
           </div>
         </div>
@@ -103,9 +103,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               onClick={onOpenLanding}
               className="hidden sm:flex items-center space-x-1 px-2.5 py-1 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-xs font-black transition-all shadow-sm"
-              title="Página web oficial y APK v1.0.0"
+              title="Página web oficial y APK v1.0.1"
             >
-              <span>APK v1.0</span>
+              <span>APK v1.0.1</span>
             </button>
           )}
         </div>

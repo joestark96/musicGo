@@ -27,7 +27,7 @@ export const CHORD_DEFINITIONS: Record<string, { label: string; symbol: string; 
 };
 
 interface StaveVisualizerProps {
-  clef?: 'treble' | 'bass';
+  clef?: 'treble' | 'bass' | 'alto';
   timeSignature?: '4/4' | '3/4' | '2/4' | '6/8' | 'none';
   notes?: StaveNoteData[];
   width?: number | string;
@@ -97,6 +97,28 @@ const BASS_PITCH_Y: Record<string, number> = {
   'C2': 130   // 2ª línea adicional inf.
 };
 
+const ALTO_PITCH_Y: Record<string, number> = {
+  'F5': -5,
+  'E5': 2.5,
+  'D5': 10,   // 2ª línea adicional sup.
+  'C5': 17.5,
+  'B4': 25,   // 1ª línea adicional sup.
+  'A4': 32.5, // Sobre línea 5
+  'G4': 40,   // Línea 5
+  'F4': 47.5, // Espacio 4
+  'E4': 55,   // Línea 4
+  'D4': 62.5, // Espacio 3
+  'C4': 70,   // Línea 3 (Do Central - Clave de Do)
+  'B3': 77.5, // Espacio 2
+  'A3': 85,   // Línea 2
+  'G3': 92.5, // Espacio 1
+  'F3': 100,  // Línea 1
+  'E3': 107.5,// Bajo línea 1
+  'D3': 115,  // 1ª línea adicional inf.
+  'C3': 122.5,
+  'B2': 130   // 2ª línea adicional inf.
+};
+
 interface StepDefinition {
   natural: string;
   name: string;
@@ -149,12 +171,32 @@ const BASS_STAFF_STEPS: StepDefinition[] = [
   { natural: 'C2', name: 'Do2', y: 130, detail: '2ª línea adicional inf.' },
 ];
 
+const ALTO_STAFF_STEPS: StepDefinition[] = [
+  { natural: 'D5', name: 'Re5', y: 10, detail: '2ª línea adicional sup.' },
+  { natural: 'C5', name: 'Do5', y: 17.5, detail: 'Espacio superior' },
+  { natural: 'B4', name: 'Si4', y: 25, detail: '1ª línea adicional sup.' },
+  { natural: 'A4', name: 'La4', y: 32.5, detail: 'Espacio sobre 5ª línea' },
+  { natural: 'G4', name: 'Sol4', y: 40, detail: '5ª línea' },
+  { natural: 'F4', name: 'Fa4', y: 47.5, detail: '4º espacio' },
+  { natural: 'E4', name: 'Mi4', y: 55, detail: '4ª línea' },
+  { natural: 'D4', name: 'Re4', y: 62.5, detail: '3er espacio' },
+  { natural: 'C4', name: 'Do4', y: 70, detail: '3ª línea central (Clave de Do)' },
+  { natural: 'B3', name: 'Si3', y: 77.5, detail: '2º espacio' },
+  { natural: 'A3', name: 'La3', y: 85, detail: '2ª línea' },
+  { natural: 'G3', name: 'Sol3', y: 92.5, detail: '1er espacio' },
+  { natural: 'F3', name: 'Fa3', y: 100, detail: '1ª línea inferior' },
+  { natural: 'E3', name: 'Mi3', y: 107.5, detail: 'Espacio bajo 1ª línea' },
+  { natural: 'D3', name: 'Re3', y: 115, detail: '1ª línea adicional inf.' },
+  { natural: 'C3', name: 'Do3', y: 122.5, detail: 'Espacio inferior' },
+  { natural: 'B2', name: 'Si2', y: 130, detail: '2ª línea adicional inf.' },
+];
+
 const getClosestStaffPitch = (
   y: number,
-  clef: 'treble' | 'bass',
+  clef: 'treble' | 'bass' | 'alto',
   accidental: '' | '#' | 'b' = ''
 ): { pitch: string; label: string; y: number } => {
-  const steps = clef === 'treble' ? TREBLE_STAFF_STEPS : BASS_STAFF_STEPS;
+  const steps = clef === 'treble' ? TREBLE_STAFF_STEPS : clef === 'bass' ? BASS_STAFF_STEPS : ALTO_STAFF_STEPS;
   let closest = steps[0];
   let minDiff = Math.abs(steps[0].y - y);
 
@@ -242,7 +284,7 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
     isEditingSelected: boolean;
   } | null>(null);
 
-  const pitchMap = clef === 'treble' ? TREBLE_PITCH_Y : BASS_PITCH_Y;
+  const pitchMap = clef === 'treble' ? TREBLE_PITCH_Y : clef === 'bass' ? BASS_PITCH_Y : ALTO_PITCH_Y;
   const staveLines = [40, 55, 70, 85, 100];
 
   const hasTimeSig = timeSignature && timeSignature !== 'none';
@@ -402,10 +444,32 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
             <text x="22" y="94" fontSize="64" fontFamily="serif" className="fill-slate-800 dark:fill-slate-200 select-none pointer-events-none">
               𝄞
             </text>
-          ) : (
+          ) : clef === 'bass' ? (
             <text x="24" y="76" fontSize="52" fontFamily="serif" className="fill-slate-800 dark:fill-slate-200 select-none pointer-events-none">
               𝄢
             </text>
+          ) : (
+            /* Clave de Do en 3ª línea (vectorial centrada en y=70) */
+            <g className="text-slate-800 dark:text-slate-200 select-none pointer-events-none">
+              <rect x="26" y="40" width="4.5" height="60" fill="currentColor" rx="1" />
+              <rect x="33.5" y="40" width="1.8" height="60" fill="currentColor" />
+              <path
+                d="M 36 70 C 43 68, 54 62, 54 51 C 54 43, 47 40, 41 42"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+              />
+              <circle cx="41" cy="46" r="2.6" fill="currentColor" />
+              <path
+                d="M 36 70 C 43 72, 54 78, 54 89 C 54 97, 47 100, 41 98"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3.2"
+                strokeLinecap="round"
+              />
+              <circle cx="41" cy="94" r="2.6" fill="currentColor" />
+            </g>
           )}
 
           {/* Time Signature */}

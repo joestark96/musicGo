@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { sound } from '../services/sound';
 
 interface PianoKeyboardProps {
@@ -11,6 +11,7 @@ interface PianoKeyboardProps {
   onNotePress?: (note: string) => void;
   notation?: 'solfege' | 'scientific';
   compact?: boolean;
+  enableKeyboard?: boolean; // default true
   className?: string;
 }
 
@@ -46,9 +47,15 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
   onNotePress,
   notation = 'solfege',
   compact = false,
+  enableKeyboard = true,
   className = ''
 }) => {
-  const [pressedKey, setPressedKey] = useState<string | null>(null);
+  const [pressedNotes, setPressedNotes] = useState<string[]>([]);
+  const onNotePressRef = useRef(onNotePress);
+
+  useEffect(() => {
+    onNotePressRef.current = onNotePress;
+  }, [onNotePress]);
 
   // Generate keys across requested octaves
   const whiteKeys: KeyDef[] = [];
@@ -84,7 +91,6 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
   totalWhiteKeys++;
 
   // Calculate black keys positions based on white key indexes
-  let whiteIdx = 0;
   for (let oct = startOctave; oct < startOctave + octavesCount; oct++) {
     Object.entries(blackNoteConfig).forEach(([bName, pos]) => {
       const whitePosition = (oct - startOctave) * 7 + pos;
@@ -97,18 +103,110 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
     });
   }
 
-  const handleKeyPress = (note: string) => {
-    setPressedKey(note);
+  // Desktop physical keyboard mapping (uses e.code for US & ES/LATAM layout compatibility)
+  const { codeToNote, noteToKeycap } = useMemo(() => {
+    const map: Record<string, string> = {
+      KeyA: `C${startOctave}`,
+      KeyW: `C#${startOctave}`,
+      KeyS: `D${startOctave}`,
+      KeyE: `D#${startOctave}`,
+      KeyD: `E${startOctave}`,
+      KeyF: `F${startOctave}`,
+      KeyT: `F#${startOctave}`,
+      KeyG: `G${startOctave}`,
+      KeyY: `G#${startOctave}`,
+      KeyH: `A${startOctave}`,
+      KeyU: `A#${startOctave}`,
+      KeyJ: `B${startOctave}`,
+      KeyK: `C${startOctave + 1}`,
+    };
+
+    const keycaps: Record<string, string> = {
+      [`C${startOctave}`]: 'A',
+      [`C#${startOctave}`]: 'W',
+      [`D${startOctave}`]: 'S',
+      [`D#${startOctave}`]: 'E',
+      [`E${startOctave}`]: 'D',
+      [`F${startOctave}`]: 'F',
+      [`F#${startOctave}`]: 'T',
+      [`G${startOctave}`]: 'G',
+      [`G#${startOctave}`]: 'Y',
+      [`A${startOctave}`]: 'H',
+      [`A#${startOctave}`]: 'U',
+      [`B${startOctave}`]: 'J',
+      [`C${startOctave + 1}`]: 'K',
+    };
+
+    if (octavesCount >= 2) {
+      map.KeyO = `C#${startOctave + 1}`;
+      map.KeyL = `D${startOctave + 1}`;
+      map.KeyP = `D#${startOctave + 1}`;
+      map.Semicolon = `E${startOctave + 1}`;
+      map.Quote = `F${startOctave + 1}`;
+
+      keycaps[`C#${startOctave + 1}`] = 'O';
+      keycaps[`D${startOctave + 1}`] = 'L';
+      keycaps[`D#${startOctave + 1}`] = 'P';
+      keycaps[`E${startOctave + 1}`] = 'Ñ';
+      keycaps[`F${startOctave + 1}`] = '´';
+    }
+
+    return { codeToNote: map, noteToKeycap: keycaps };
+  }, [startOctave, octavesCount]);
+
+  useEffect(() => {
+    if (!enableKeyboard) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) {
+        return;
+      }
+
+      const note = codeToNote[e.code];
+      if (!note) return;
+
+      e.preventDefault();
+      sound.playNote(note);
+      setPressedNotes(prev => (prev.includes(note) ? prev : [...prev, note]));
+      if (onNotePressRef.current) {
+        onNotePressRef.current(note);
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const note = codeToNote[e.code];
+      if (!note) return;
+      setPressedNotes(prev => prev.filter(n => n !== note));
+    };
+
+    const handleBlur = () => {
+      setPressedNotes([]);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, [enableKeyboard, codeToNote]);
+
+  const handlePointerPress = (note: string) => {
+    setPressedNotes(prev => (prev.includes(note) ? prev : [...prev, note]));
     sound.playNote(note);
     if (onNotePress) {
       onNotePress(note);
     }
     setTimeout(() => {
-      setPressedKey(prev => prev === note ? null : prev);
+      setPressedNotes(prev => prev.filter(n => n !== note));
     }, 250);
   };
 
-  const getLabel = (note: string, isBlack: boolean) => {
+  const getLabel = (note: string) => {
     const pitch = note.replace(/\d+/, '');
     if (notation === 'solfege') {
       return SOLFEGE_MAP[pitch] || pitch;
@@ -135,17 +233,18 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
         <div className="flex w-full h-full relative">
           {whiteKeys.map((k) => {
             const isTarget = highlightTarget && targetNote === k.note;
-            const isPlaying = pressedKey === k.note || activeNotes.includes(k.note);
+            const isPlaying = pressedNotes.includes(k.note) || activeNotes.includes(k.note);
             const showKeyLabel = shouldShowLabel(k);
+            const keycap = enableKeyboard ? noteToKeycap[k.note] : undefined;
 
             return (
               <button
                 key={k.note}
                 type="button"
-                onMouseDown={() => handleKeyPress(k.note)}
+                onMouseDown={() => handlePointerPress(k.note)}
                 onTouchStart={(e) => {
                   e.preventDefault();
-                  handleKeyPress(k.note);
+                  handlePointerPress(k.note);
                 }}
                 className={`flex-1 flex flex-col justify-end items-center pb-2 border-r border-slate-300 rounded-b-md transition-all duration-75 relative select-none ${
                   isPlaying
@@ -155,6 +254,11 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
                     : 'bg-white hover:bg-slate-50 active:bg-slate-200'
                 }`}
               >
+                {keycap && (
+                  <span className="hidden md:inline-block mb-auto mt-2 px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-[9px] font-black text-slate-400 pointer-events-none">
+                    {keycap}
+                  </span>
+                )}
                 {showKeyLabel && (
                   <>
                     <span
@@ -162,7 +266,7 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
                         isPlaying ? 'text-duo-green-dark' : 'text-slate-600'
                       }`}
                     >
-                      {getLabel(k.note, false)}
+                      {getLabel(k.note)}
                     </span>
                     <span className="text-[8px] sm:text-[9px] text-slate-400 font-semibold pointer-events-none">
                       {k.note}
@@ -180,8 +284,9 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
         {/* Black Keys Layer */}
         {blackKeys.map((k) => {
           const isTarget = highlightTarget && targetNote === k.note;
-          const isPlaying = pressedKey === k.note || activeNotes.includes(k.note);
+          const isPlaying = pressedNotes.includes(k.note) || activeNotes.includes(k.note);
           const showKeyLabel = shouldShowLabel(k);
+          const keycap = enableKeyboard ? noteToKeycap[k.note] : undefined;
           const widthPercent = (1 / totalWhiteKeys) * 65;
 
           return (
@@ -193,10 +298,10 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
                 width: `${widthPercent}%`,
                 height: compact ? '62%' : '60%'
               }}
-              onMouseDown={() => handleKeyPress(k.note)}
+              onMouseDown={() => handlePointerPress(k.note)}
               onTouchStart={(e) => {
                 e.preventDefault();
-                handleKeyPress(k.note);
+                handlePointerPress(k.note);
               }}
               className={`absolute top-2 sm:top-3 rounded-b-md z-10 flex flex-col justify-end items-center pb-1 shadow-md transition-all duration-75 select-none ${
                 isPlaying
@@ -206,15 +311,36 @@ export const PianoKeyboard: React.FC<PianoKeyboardProps> = ({
                   : 'bg-slate-800 hover:bg-slate-700 active:bg-slate-900 border-x border-b border-black'
               }`}
             >
+              {keycap && (
+                <span className="hidden md:inline-block mb-auto mt-1 text-[8px] font-black text-slate-400 pointer-events-none">
+                  {keycap}
+                </span>
+              )}
               {showKeyLabel && (
                 <span className="text-[7px] sm:text-[9px] font-bold text-white pointer-events-none">
-                  {getLabel(k.note, true)}
+                  {getLabel(k.note)}
                 </span>
               )}
             </button>
           );
         })}
       </div>
+
+      {/* Desktop Keyboard Shortcut Hint */}
+      {enableKeyboard && (
+        <div className="hidden md:flex items-center justify-center mt-2 text-[11px] font-semibold text-slate-400 space-x-2">
+          <span>⌨️ Teclado PC:</span>
+          <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 font-bold">
+            A S D F G H J K L Ñ
+          </span>
+          <span>(blancas)</span>
+          <span>•</span>
+          <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300 font-bold">
+            W E T Y U O P
+          </span>
+          <span>(negras)</span>
+        </div>
+      )}
     </div>
   );
 };
