@@ -10,7 +10,9 @@ import {
   Layers,
   User,
   MoreHorizontal,
-  Smartphone
+  Smartphone,
+  Drum,
+  Mic
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { sound } from '../services/sound';
@@ -21,6 +23,8 @@ export type NavTab =
   | 'piano'
   | 'compose'
   | 'eartraining'
+  | 'rhythm'
+  | 'tuner'
   | 'circle'
   | 'theory'
   | 'flashcards'
@@ -63,6 +67,8 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) 
   ];
 
   const allMoreTabs = [
+    { id: 'rhythm' as NavTab, label: 'Ritmo y Metrónomo', desc: 'Metrónomo interactivo y reto de pulsos', icon: Drum, color: 'text-rose-500 bg-rose-50 dark:bg-rose-950/40' },
+    { id: 'tuner' as NavTab, label: 'Afinador Cromático', desc: 'Afina tu instrumento o voz con el micrófono', icon: Mic, color: 'text-teal-500 bg-teal-50 dark:bg-teal-950/40' },
     { id: 'eartraining' as NavTab, label: 'Entrenamiento Auditivo', desc: 'Identifica notas, acordes e intervalos', icon: Headphones, color: 'text-indigo-500 bg-indigo-50 dark:bg-indigo-950/40' },
     { id: 'circle' as NavTab, label: 'Círculo de Quintas', desc: 'Rueda armónica de tonalidades', icon: CircleDot, color: 'text-amber-500 bg-amber-50 dark:bg-amber-950/40' },
     { id: 'theory' as NavTab, label: 'Manual de Teoría', desc: 'Guía completa con ejemplos sonoros', icon: BookOpen, color: 'text-sky-500 bg-sky-50 dark:bg-sky-950/40' },

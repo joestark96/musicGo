@@ -20,6 +20,8 @@ import { TheoryPage } from './pages/TheoryPage';
 import { FlashcardsPage } from './pages/FlashcardsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { LandingPage } from './pages/LandingPage';
+import { RhythmPage } from './pages/RhythmPage';
+import { TunerPage } from './pages/TunerPage';
 
 // Ionic core CSS
 import '@ionic/react/css/core.css';
@@ -109,6 +111,10 @@ export const App: React.FC = () => {
         return <CompositionPage />;
       case 'eartraining':
         return <EarTrainingPage />;
+      case 'rhythm':
+        return <RhythmPage />;
+      case 'tuner':
+        return <TunerPage />;
       case 'circle':
         return <CircleOfFifthsPage />;
       case 'theory':

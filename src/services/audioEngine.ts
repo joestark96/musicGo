@@ -289,6 +289,47 @@ class AudioEngine {
     osc.start(now);
     osc.stop(now + 0.035);
   }
+
+  public playMetronomeClick(accent: boolean = false): void {
+    if (!this.soundEnabled) return;
+    const ctx = this.initContext();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(accent ? 1100 : 780, now);
+
+    gain.gain.setValueAtTime(accent ? 0.38 : 0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  public playFreq(freq: number, duration: number = 1.2): void {
+    if (!this.soundEnabled) return;
+    const ctx = this.initContext();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.35, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.04);
+  }
 }
 
 export const sound = new AudioEngine();
