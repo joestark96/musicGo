@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { setupIonicReact, IonApp, IonContent } from '@ionic/react';
+import { Capacitor } from '@capacitor/core';
 import { UserProfile, LessonNode } from './types';
 import { storageService } from './services/storageService';
 import { CURRICULUM } from './data/curriculumData';
@@ -32,6 +33,9 @@ setupIonicReact({
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>(() => {
+    if (Capacitor.isNativePlatform()) {
+      return 'roadmap';
+    }
     if (typeof window !== 'undefined' && (window.location.search.includes('app') || window.location.hash.includes('app'))) {
       return 'roadmap';
     }
