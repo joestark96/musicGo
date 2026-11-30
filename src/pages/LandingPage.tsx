@@ -142,7 +142,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
             </a>
 
             <a
-              href="/musicgo-v1.0.1.apk"
+              href="./musicgo-v1.0.1.apk"
               download="musicgo-v1.0.1.apk"
               className="hidden md:flex items-center space-x-1.5 px-4 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-black transition-all"
             >
@@ -188,7 +188,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
           </button>
 
           <a
-            href="/musicgo-v1.0.1.apk"
+            href="./musicgo-v1.0.1.apk"
             download="musicgo-v1.0.1.apk"
             className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-white dark:bg-[#1b272c] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-white border-2 border-slate-200 dark:border-slate-700 hover:border-duo-blue font-black text-base shadow-sm flex items-center justify-center space-x-3 transition-all"
           >
@@ -319,7 +319,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
               </p>
 
               <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs font-bold text-emerald-200 pt-1">
-                <span>📁 Tamaño: ~4.9 MB</span>
+                <span>📁 Tamaño: ~300 KB</span>
                 <span>🛡️ 100% Seguro y Verificado</span>
                 <span>⚡ Arquitectura: ARM64 / x86_64</span>
               </div>
@@ -328,7 +328,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
             {/* Download Button Card */}
             <div className="flex-shrink-0 w-full sm:w-auto text-center space-y-3">
               <a
-                href="/musicgo-v1.0.1.apk"
+                href="./musicgo-v1.0.1.apk"
                 download="musicgo-v1.0.1.apk"
                 className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-white hover:bg-emerald-50 text-emerald-800 font-black text-base shadow-xl flex items-center justify-center space-x-3 transition-transform active:translate-y-1 group"
               >
@@ -556,7 +556,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
             </button>
 
             <a
-              href="/musicgo-v1.0.1.apk"
+              href="./musicgo-v1.0.1.apk"
               download="musicgo-v1.0.1.apk"
               className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-white font-black text-sm flex items-center justify-center space-x-2"
             >
