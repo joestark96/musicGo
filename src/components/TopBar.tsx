@@ -32,11 +32,11 @@ export const TopBar: React.FC<TopBarProps> = ({
       className="sticky top-0 z-40 bg-white/95 dark:bg-[#131f24]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 pb-2.5 shadow-sm transition-colors"
       style={{ paddingTop: 'max(0.625rem, env(safe-area-inset-top))' }}
     >
-      <div className="max-w-4xl mx-auto flex items-center justify-between">
+      <div className="max-w-4xl mx-auto flex items-center justify-between gap-2">
         {/* Brand Logo */}
         <div
           onClick={onOpenLanding}
-          className={`flex items-center ${onOpenLanding ? 'cursor-pointer group' : ''}`}
+          className={`flex items-center shrink-0 ${onOpenLanding ? 'cursor-pointer group' : ''}`}
           title={onOpenLanding ? 'Ver Landing Page y Descargar APK v1.0.1' : undefined}
         >
           <div className="w-9 h-9 rounded-xl bg-duo-green overflow-hidden flex items-center justify-center shadow-duo-btn-sm group-hover:scale-105 transition-transform">
@@ -44,20 +44,20 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
         </div>
 
-        {/* Gamification Stats: Streak, XP, Hearts */}
-        <div className="flex items-center space-x-3 sm:space-x-4">
+        {/* Gamification Stats & Quick Actions */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           {/* Streak Flame */}
-          <div className="flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 shadow-sm">
-            <Flame className="w-5 h-5 text-duo-orange animate-pulse fill-duo-orange" />
-            <span className="font-extrabold text-sm text-duo-orange-dark dark:text-amber-400">
+          <div className="h-9 px-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 shadow-sm flex items-center justify-center gap-1">
+            <Flame className="w-4 h-4 shrink-0 text-duo-orange animate-pulse fill-duo-orange" />
+            <span className="font-extrabold text-sm leading-none text-duo-orange-dark dark:text-amber-400">
               {profile.streakDays}
             </span>
           </div>
 
           {/* XP Gems */}
-          <div className="flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 shadow-sm">
-            <Sparkles className="w-5 h-5 text-duo-blue fill-duo-blue" />
-            <span className="font-extrabold text-sm text-duo-blue-dark dark:text-sky-400">
+          <div className="h-9 px-2.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 shadow-sm flex items-center justify-center gap-1">
+            <Sparkles className="w-4 h-4 shrink-0 text-duo-blue fill-duo-blue" />
+            <span className="font-extrabold text-sm leading-none text-duo-blue-dark dark:text-sky-400">
               {profile.xp}
             </span>
           </div>
@@ -66,10 +66,10 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             onClick={onRefillHearts}
             title="Vidas. Toca para recargar"
-            className="flex items-center space-x-1 px-2.5 py-1 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors shadow-sm"
+            className="h-9 px-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors shadow-sm flex items-center justify-center gap-1"
           >
-            <Heart className="w-5 h-5 text-duo-red fill-duo-red" />
-            <span className="font-extrabold text-sm text-duo-red-dark dark:text-red-400">
+            <Heart className="w-4 h-4 shrink-0 text-duo-red fill-duo-red" />
+            <span className="font-extrabold text-sm leading-none text-duo-red-dark dark:text-red-400">
               {profile.hearts}
             </span>
           </button>
@@ -77,26 +77,26 @@ export const TopBar: React.FC<TopBarProps> = ({
           {/* Audio Sound Toggle */}
           <button
             onClick={handleToggleSound}
-            className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+            className="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors flex items-center justify-center shrink-0"
             title={soundOn ? 'Desactivar sonido' : 'Activar sonido'}
           >
-            {soundOn ? <Volume2 className="w-5 h-5 text-duo-green" /> : <VolumeX className="w-5 h-5 text-slate-400" />}
+            {soundOn ? <Volume2 className="w-4 h-4 text-duo-green" /> : <VolumeX className="w-4 h-4 text-slate-400" />}
           </button>
 
           {/* Dark Mode Toggle */}
           <button
             onClick={onToggleDarkMode}
-            className="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
+            className="w-9 h-9 rounded-xl bg-slate-100/80 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors flex items-center justify-center shrink-0"
             title="Cambiar tema claro/oscuro"
           >
-            {darkMode ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-slate-600" />}
+            {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
           </button>
 
           {/* Web & APK Landing Button */}
           {onOpenLanding && (
             <button
               onClick={onOpenLanding}
-              className="hidden sm:flex items-center space-x-1 px-2.5 py-1 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-xs font-black transition-all shadow-sm"
+              className="hidden sm:flex h-9 px-2.5 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-xs font-black transition-all shadow-sm items-center justify-center shrink-0"
               title="Página web oficial y APK v1.0.1"
             >
               <span>APK v1.0.1</span>
