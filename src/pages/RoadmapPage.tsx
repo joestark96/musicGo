@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Unit, LessonNode, UserProfile } from '../types';
 import { RoadmapNode } from '../components/Roadmap/RoadmapNode';
 import { CURRICULUM } from '../data/curriculumData';
-import { Sparkles, Trophy, BookOpen, Flame, Music, Play } from 'lucide-react';
+import { Sparkles, Trophy, BookOpen, Flame, Music, Play, Zap } from 'lucide-react';
 import { sound } from '../services/sound';
 
 interface RoadmapPageProps {
@@ -38,8 +38,69 @@ export const RoadmapPage: React.FC<RoadmapPageProps> = ({
     onSelectLesson(node);
   };
 
+  const handleStartDailyPractice = () => {
+    sound.playTap();
+    const unlockedExercises = units
+      .flatMap((u) => u.nodes)
+      .filter((n) => n.unlocked)
+      .flatMap((n) => n.exercises);
+
+    const pool = unlockedExercises.length > 0
+      ? [...unlockedExercises]
+      : [...units[0].nodes[0].exercises];
+
+    // Fisher-Yates shuffle
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+
+    const selected = pool.slice(0, Math.min(5, pool.length));
+    const dailyLesson: LessonNode = {
+      id: 'daily_practice',
+      unitId: 0,
+      lessonNumber: 0,
+      title: 'Práctica Diaria Express',
+      subtitle: 'Repaso aleatorio de tus lecciones desbloqueadas',
+      description: '5 ejercicios mezclados para mantener tu racha activa.',
+      icon: '⚡',
+      color: 'blue',
+      totalSteps: selected.length,
+      unlocked: true,
+      completedSteps: 0,
+      stars: 0,
+      exercises: selected
+    };
+
+    onSelectLesson(dailyLesson);
+  };
+
   return (
     <div className="pb-24 pt-4 px-4 max-w-xl mx-auto select-none">
+      {/* Daily Express Practice Banner */}
+      <div className="mb-5 p-4 rounded-3xl bg-gradient-to-r from-duo-blue to-indigo-600 text-white shadow-md flex items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <div className="flex items-center space-x-1.5 text-[11px] font-black uppercase tracking-wider text-sky-100">
+            <Zap className="w-3.5 h-3.5 fill-duo-yellow text-duo-yellow" />
+            <span>Repaso Express</span>
+          </div>
+          <h3 className="font-black text-base font-['Fredoka'] leading-tight">
+            Práctica Diaria Aleatoria
+          </h3>
+          <p className="text-[11px] text-sky-100">
+            5 ejercicios mezclados para sumar +25 XP y mantener tu racha
+          </p>
+        </div>
+
+        <button
+          onClick={handleStartDailyPractice}
+          className="px-4 py-2.5 rounded-2xl bg-white hover:bg-sky-50 text-duo-blue-dark font-black text-xs shadow-duo-btn-sm flex items-center space-x-1.5 shrink-0 active:translate-y-0.5 transition-transform"
+        >
+          <Play className="w-3.5 h-3.5 fill-current" />
+          <span>Practicar</span>
+        </button>
+      </div>
+
       {/* Unit Selector Banner */}
       <div className="mb-6 space-y-4">
         {units.map((unit) => {

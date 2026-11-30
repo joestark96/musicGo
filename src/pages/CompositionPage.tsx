@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Square, Plus, Trash2, Save, Clock, RotateCcw, Volume2, Sparkles, ChevronDown, ChevronUp, Check, ArrowUp, ArrowDown, Shield } from 'lucide-react';
+import { Play, Square, Trash2, Save, Clock, RotateCcw, Volume2, Sparkles, ChevronDown, ChevronUp, Check, Download, Share2, Layers, MoveVertical, Shield } from 'lucide-react';
 import { CompositionNote, SavedComposition } from '../types';
 import { sound } from '../services/sound';
 import { storageService } from '../services/storageService';
 import { StaveVisualizer, CHORD_DEFINITIONS } from '../components/StaveVisualizer';
+import { exportCompositionToMidi } from '../utils/midiExport';
 
 const FIGURE_DURATION_BEATS: Record<string, number> = {
   '1': 4.0, // Redonda (4 tiempos)
@@ -277,17 +278,24 @@ const NOTE_NAME_FORMATTER: Record<string, string> = {
   'C': 'Do', 'D': 'Re', 'E': 'Mi', 'F': 'Fa', 'G': 'Sol', 'A': 'La', 'B': 'Si'
 };
 
-const formatPitchDisplay = (pitch: string): string => {
-  if (pitch === 'REST') return 'Silencio 𝄽';
-  if (pitch.startsWith('CHORD_') && CHORD_DEFINITIONS[pitch]) {
-    return CHORD_DEFINITIONS[pitch].label;
-  }
+const formatSinglePitch = (pitch: string): string => {
   const match = pitch.match(/^([A-G])([#b]?)([0-9])$/);
   if (!match) return pitch;
   const [, letter, acc, oct] = match;
   const name = NOTE_NAME_FORMATTER[letter] || letter;
   const accSym = acc === '#' ? '♯' : acc === 'b' ? '♭' : '';
   return `${name}${accSym}${oct}`;
+};
+
+const formatPitchDisplay = (pitch: string): string => {
+  if (pitch === 'REST') return 'Silencio 𝄽';
+  if (pitch.startsWith('CHORD_') && CHORD_DEFINITIONS[pitch]) {
+    return CHORD_DEFINITIONS[pitch].label;
+  }
+  if (pitch.includes(',')) {
+    return pitch.split(',').map(formatSinglePitch).join('+');
+  }
+  return formatSinglePitch(pitch);
 };
 
 export const CompositionPage: React.FC = () => {
@@ -300,6 +308,9 @@ export const CompositionPage: React.FC = () => {
   const [selectedFigure, setSelectedFigure] = useState<'1' | '2' | '4' | '8'>('4');
   const [selectedAccidental, setSelectedAccidental] = useState<'' | '#' | 'b'>('');
   const [selectedNoteIndex, setSelectedNoteIndex] = useState<number | null>(null);
+  const [editMode, setEditMode] = useState<'move' | 'stack'>('stack');
+  const [instrument, setInstrument] = useState<'piano' | 'synth' | 'marimba'>(() => sound.getInstrument());
+  const [shareCopied, setShareCopied] = useState(false);
   const [showChordDrawer, setShowChordDrawer] = useState(false);
   const [presetCategory, setPresetCategory] = useState<'zelda' | 'classical'>('zelda');
 
@@ -320,6 +331,22 @@ export const CompositionPage: React.FC = () => {
 
   useEffect(() => {
     setSavedSongs(storageService.getSavedCompositions());
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const songParam = params.get('song');
+      if (songParam) {
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(songParam))));
+        if (decoded && Array.isArray(decoded.notes)) {
+          setCompositionTitle(decoded.title || 'Melodía Compartida');
+          if (decoded.bpm) setBpm(decoded.bpm);
+          if (decoded.clef) setClef(decoded.clef);
+          if (decoded.timeSignature) setTimeSignature(decoded.timeSignature);
+          setNotes(decoded.notes);
+        }
+      }
+    } catch {
+      // Ignore malformed shared song params
+    }
   }, []);
 
   // Agregar nueva nota al final (cuando no hay ninguna seleccionada)
@@ -334,11 +361,30 @@ export const CompositionPage: React.FC = () => {
     ]);
   };
 
-  // Mover la nota que está seleccionada a una nueva altura al hacer clic en el pentagrama
+  // Mover o apilar en la nota seleccionada al hacer clic en el pentagrama
   const handleStaffMoveSelectedNote = (newPitch: string) => {
     if (selectedNoteIndex === null) return;
     setNotes(prev =>
-      prev.map((n, idx) => (idx === selectedNoteIndex ? { ...n, pitch: newPitch } : n))
+      prev.map((n, idx) => {
+        if (idx !== selectedNoteIndex) return n;
+        if (editMode === 'move' || n.pitch === 'REST' || n.pitch.startsWith('CHORD_')) {
+          return { ...n, pitch: newPitch };
+        }
+        // Apilar / alternar nota en el mismo lugar
+        const existing = n.pitch.split(',').filter(Boolean);
+        if (existing.includes(newPitch)) {
+          if (existing.length > 1) {
+            const filtered = existing.filter(p => p !== newPitch);
+            sound.playChord(filtered, 0.45);
+            return { ...n, pitch: filtered.join(',') };
+          }
+          return n;
+        } else {
+          const nextStack = [...existing, newPitch];
+          sound.playChord(nextStack, 0.45);
+          return { ...n, pitch: nextStack.join(',') };
+        }
+      })
     );
   };
 
@@ -436,6 +482,8 @@ export const CompositionPage: React.FC = () => {
     if (pitch === 'REST') return;
     if (pitch.startsWith('CHORD_') && CHORD_DEFINITIONS[pitch]) {
       sound.playChord(CHORD_DEFINITIONS[pitch].notes);
+    } else if (pitch.includes(',')) {
+      sound.playChord(pitch.split(','));
     } else {
       sound.playNote(pitch);
     }
@@ -468,6 +516,8 @@ export const CompositionPage: React.FC = () => {
       if (note.pitch !== 'REST') {
         if (note.pitch.startsWith('CHORD_') && CHORD_DEFINITIONS[note.pitch]) {
           sound.playChord(CHORD_DEFINITIONS[note.pitch].notes, (stepDurationMs / 1000) * 0.95);
+        } else if (note.pitch.includes(',')) {
+          sound.playChord(note.pitch.split(','), (stepDurationMs / 1000) * 0.95);
         } else {
           sound.playNote(note.pitch, (stepDurationMs / 1000) * 0.95);
         }
@@ -493,6 +543,29 @@ export const CompositionPage: React.FC = () => {
     storageService.saveComposition(song);
     setSavedSongs(storageService.getSavedCompositions());
     sound.playCorrect();
+  };
+
+  const handleExportMidi = () => {
+    if (notes.length === 0) return;
+    sound.playTap();
+    exportCompositionToMidi(compositionTitle, bpm, notes);
+  };
+
+  const handleShareSong = async () => {
+    if (notes.length === 0) return;
+    try {
+      const payload = { title: compositionTitle, bpm, clef, timeSignature, notes };
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      const shareUrl = `${window.location.origin}${window.location.pathname}?app&song=${encoded}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      }
+      sound.playCorrect();
+      setShareCopied(true);
+      setTimeout(() => setShareCopied(false), 2500);
+    } catch {
+      sound.playWrong();
+    }
   };
 
   const handleLoadPreset = (preset: PresetPiece) => {
@@ -544,7 +617,7 @@ export const CompositionPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Action Buttons: Play & Save */}
+        {/* Action Buttons: Play, Save, MIDI, Share */}
         <div className="flex items-center space-x-2">
           <button
             onClick={handlePlayComposition}
@@ -564,6 +637,26 @@ export const CompositionPage: React.FC = () => {
             title="Guardar composición"
           >
             <Save className="w-5 h-5 text-duo-blue" />
+          </button>
+
+          <button
+            onClick={handleExportMidi}
+            className="p-2.5 rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-duo-purple text-slate-700 dark:text-slate-200 shadow-sm"
+            title="Exportar como archivo MIDI (.mid)"
+          >
+            <Download className="w-5 h-5 text-duo-purple" />
+          </button>
+
+          <button
+            onClick={handleShareSong}
+            className={`p-2.5 rounded-2xl border-2 shadow-sm transition-all ${
+              shareCopied
+                ? 'bg-duo-green border-duo-green text-white'
+                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-duo-green text-slate-700 dark:text-slate-200'
+            }`}
+            title={shareCopied ? '¡Enlace copiado!' : 'Copiar enlace para compartir'}
+          >
+            {shareCopied ? <Check className="w-5 h-5" /> : <Share2 className="w-5 h-5 text-duo-green" />}
           </button>
         </div>
       </div>
@@ -658,6 +751,36 @@ export const CompositionPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Instrument Selector Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <span className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">
+            Sonido:
+          </span>
+          <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-2xl border border-slate-200 dark:border-slate-700">
+            {([
+              { id: 'piano' as const, label: '🎹 Piano' },
+              { id: 'marimba' as const, label: '🪘 Marimba' },
+              { id: 'synth' as const, label: '🎛️ Synth / Ocarina' }
+            ]).map((inst) => (
+              <button
+                key={inst.id}
+                onClick={() => {
+                  sound.setInstrument(inst.id);
+                  setInstrument(inst.id);
+                  sound.playNote('C4', 0.25);
+                }}
+                className={`px-3 py-1 rounded-xl text-xs font-black transition-all ${
+                  instrument === inst.id
+                    ? 'bg-duo-purple text-white shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                }`}
+              >
+                {inst.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Interactive Tooling & Live Pentagram */}
@@ -665,16 +788,43 @@ export const CompositionPage: React.FC = () => {
         {/* Banner if note is selected for editing */}
         {selectedNote && selectedNoteIndex !== null ? (
           <div className="p-3 bg-amber-500/15 border-2 border-amber-500/40 rounded-2xl flex flex-wrap items-center justify-between gap-2 animate-fadeIn">
-            <div className="flex items-center space-x-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="px-2 py-0.5 rounded-lg bg-amber-500 text-slate-900 font-black text-xs">
                 Nota #{selectedNoteIndex + 1}
               </span>
               <span className="font-extrabold text-sm text-amber-700 dark:text-amber-300">
                 {formatPitchDisplay(selectedNote.pitch)}
               </span>
-              <span className="text-xs text-slate-500">
-                (Toca una línea del pentagrama para moverla o cambia su figura abajo)
-              </span>
+
+              {/* Mode toggle: Apilar vs Mover */}
+              <div className="flex bg-white/80 dark:bg-slate-800 p-0.5 rounded-xl border border-amber-500/30 text-[11px] font-black">
+                <button
+                  onClick={() => {
+                    sound.playTap();
+                    setEditMode('stack');
+                  }}
+                  className={`px-2 py-1 rounded-lg flex items-center space-x-1 transition-all ${
+                    editMode === 'stack' ? 'bg-amber-500 text-slate-900 shadow-sm' : 'text-slate-500'
+                  }`}
+                  title="Picar en el pentagrama agrega otra nota en el mismo lugar"
+                >
+                  <Layers className="w-3 h-3" />
+                  <span>Apilar</span>
+                </button>
+                <button
+                  onClick={() => {
+                    sound.playTap();
+                    setEditMode('move');
+                  }}
+                  className={`px-2 py-1 rounded-lg flex items-center space-x-1 transition-all ${
+                    editMode === 'move' ? 'bg-amber-500 text-slate-900 shadow-sm' : 'text-slate-500'
+                  }`}
+                  title="Picar en el pentagrama mueve la nota de altura"
+                >
+                  <MoveVertical className="w-3 h-3" />
+                  <span>Mover</span>
+                </button>
+              </div>
             </div>
 
             <div className="flex items-center space-x-1.5">
@@ -803,11 +953,13 @@ export const CompositionPage: React.FC = () => {
           <span>
             {selectedNoteIndex !== null ? (
               <span className="text-amber-600 dark:text-amber-400 font-bold">
-                ✏️ Nota #{selectedNoteIndex + 1} seleccionada. Pica en el pentagrama para moverla de altura o cambia su figura arriba.
+                {editMode === 'stack'
+                  ? `📚 Nota #${selectedNoteIndex + 1} seleccionada (Modo Apilar): pica en el pentagrama para sumar otra nota en el mismo lugar.`
+                  : `↕️ Nota #${selectedNoteIndex + 1} seleccionada (Modo Mover): pica en el pentagrama para cambiar su altura.`}
               </span>
             ) : (
               <span>
-                👆 <strong>Pica en cualquier línea o espacio</strong> para agregar notas consecutivas. Toca una nota existente para editarla.
+                👆 <strong>Pica en cualquier línea o espacio</strong> para agregar notas consecutivas. Toca una nota existente para apilar o editar.
               </span>
             )}
           </span>
@@ -825,6 +977,7 @@ export const CompositionPage: React.FC = () => {
           activeNoteIndex={activeStep}
           selectedNoteIndex={selectedNoteIndex}
           allowAddNoteOnStaff={!isPlaying}
+          editMode={editMode}
           selectedFigure={selectedFigure}
           selectedAccidental={selectedAccidental}
           onStaffAddNote={handleStaffAddNote}

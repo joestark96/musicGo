@@ -75,6 +75,13 @@ export const App: React.FC = () => {
 
   const handleQuizComplete = (stars: number, xpGained: number) => {
     if (!activeQuizLesson) return;
+
+    if (activeQuizLesson.id === 'daily_practice') {
+      const updated = storageService.recordPracticeComplete(xpGained);
+      setProfile(updated);
+      setActiveQuizLesson(null);
+      return;
+    }
     
     // Buscar la siguiente lección en el curriculum completo
     const allNodes = CURRICULUM.flatMap(u => u.nodes);

@@ -24,7 +24,7 @@ const SCALES: { name: string; notes: string[] }[] = [
 
 export const PianoPage: React.FC = () => {
   const [notation, setNotation] = useState<'solfege' | 'scientific'>('solfege');
-  const [instrument, setInstrument] = useState<'piano' | 'synth' | 'marimba'>('piano');
+  const [instrument, setInstrument] = useState<'piano' | 'synth' | 'marimba'>(() => sound.getInstrument());
   const [activeNotes, setActiveNotes] = useState<string[]>([]);
   const [lastPlayedChord, setLastPlayedChord] = useState<string | null>(null);
   const [selectedScale, setSelectedScale] = useState<string>('none');

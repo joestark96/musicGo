@@ -76,6 +76,7 @@ export interface Unit {
 export interface UserProfile {
   id: string;
   username: string;
+  avatar?: string;
   xp: number;
   streakDays: number;
   lastActiveDate: string;

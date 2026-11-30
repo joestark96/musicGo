@@ -6,6 +6,7 @@ const COMPOSITIONS_KEY = 'musicgo_saved_compositions';
 export const DEFAULT_PROFILE: UserProfile = {
   id: 'music_student',
   username: 'Nuevo Músico',
+  avatar: '🧙‍♂️',
   xp: 0,
   streakDays: 0,
   lastActiveDate: new Date().toISOString().split('T')[0],
@@ -84,6 +85,42 @@ class StorageService {
       profile.badges.push('xp_master');
     }
 
+    this.saveProfile(profile);
+    return profile;
+  }
+
+  public recordPracticeComplete(xpGained: number): UserProfile {
+    const profile = this.getProfile();
+    const today = new Date().toISOString().split('T')[0];
+
+    if (profile.lastActiveDate !== today) {
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = yesterday.toISOString().split('T')[0];
+
+      if (profile.lastActiveDate === yesterdayStr) {
+        profile.streakDays += 1;
+      } else {
+        profile.streakDays = 1;
+      }
+      profile.lastActiveDate = today;
+    } else if (profile.streakDays === 0) {
+      profile.streakDays = 1;
+    }
+
+    profile.xp += xpGained;
+    if (profile.xp >= 300 && !profile.badges.includes('xp_master')) {
+      profile.badges.push('xp_master');
+    }
+
+    this.saveProfile(profile);
+    return profile;
+  }
+
+  public updateProfileDetails(username: string, avatar: string): UserProfile {
+    const profile = this.getProfile();
+    profile.username = username.trim() || 'Nuevo Músico';
+    profile.avatar = avatar || '🧙‍♂️';
     this.saveProfile(profile);
     return profile;
   }

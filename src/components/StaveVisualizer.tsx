@@ -42,6 +42,7 @@ interface StaveVisualizerProps {
 
   // Composición interactiva directa en el pentagrama
   allowAddNoteOnStaff?: boolean;
+  editMode?: 'move' | 'stack';
   selectedFigure?: '1' | '2' | '4' | '8';
   selectedAccidental?: '' | '#' | 'b';
   onStaffAddNote?: (pitch: string, figure: '1' | '2' | '4' | '8') => void;
@@ -266,6 +267,7 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
   selectedNoteIndex = null,
   className = '',
   allowAddNoteOnStaff = false,
+  editMode = 'move',
   selectedFigure = '4',
   selectedAccidental = '',
   onStaffAddNote,
@@ -329,6 +331,8 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
     if (pitchOrChord === 'REST') return;
     if (pitchOrChord.startsWith('CHORD_') && CHORD_DEFINITIONS[pitchOrChord]) {
       sound.playChord(CHORD_DEFINITIONS[pitchOrChord].notes);
+    } else if (pitchOrChord.includes(',')) {
+      sound.playChord(pitchOrChord.split(','));
     } else {
       sound.playNote(pitchOrChord);
     }
@@ -361,7 +365,9 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
         x: startX + selectedNoteIndex * noteSpacing,
         y: closest.y,
         pitch: closest.pitch,
-        label: `Mover Nota #${selectedNoteIndex + 1} a: ${closest.label}`,
+        label: editMode === 'stack'
+          ? `Apilar en Nota #${selectedNoteIndex + 1}: ${closest.label}`
+          : `Mover Nota #${selectedNoteIndex + 1} a: ${closest.label}`,
         isEditingSelected: true
       });
       return;
@@ -488,8 +494,9 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
           {notes.map((item, index) => {
             const isRest = item.note === 'REST';
             const isChord = item.note.startsWith('CHORD_');
+            const isCustomStack = !isChord && item.note.includes(',');
             const chordDef = isChord ? CHORD_DEFINITIONS[item.note] : null;
-            const subNotes = chordDef ? chordDef.notes : [item.note];
+            const subNotes = chordDef ? chordDef.notes : isCustomStack ? item.note.split(',') : [item.note];
 
             const durationBeats = getDurationBeats(item.duration);
             const isWhole = item.duration === '1' || item.duration === 'whole';
@@ -525,17 +532,19 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
                     }
                   }}
                 >
-                  {/* Selection Glow Indicator */}
+                  {/* Selection Glow Indicator (Full-Slot Rectangle) */}
                   {isSelected && (
-                    <circle
-                      cx={xPos}
-                      cy={70}
-                      r="22"
+                    <rect
+                      x={xPos - noteSpacing / 2 + 4}
+                      y={24}
+                      width={noteSpacing - 8}
+                      height={96}
+                      rx="10"
                       fill="none"
                       stroke="currentColor"
                       strokeWidth="2.5"
                       strokeDasharray="4 3"
-                      className="text-duo-yellow animate-pulse"
+                      className="text-duo-yellow fill-duo-yellow/10"
                     />
                   )}
 
@@ -736,23 +745,25 @@ export const StaveVisualizer: React.FC<StaveVisualizerProps> = ({
             );
           })}
 
-          {/* Interactive '+' Slot Placeholder when composing (when not editing an existing note) */}
+          {/* Interactive '+' Slot Placeholder when composing (Full-Slot Rectangle) */}
           {allowAddNoteOnStaff && selectedNoteIndex === null && (
-            <g className="pointer-events-none opacity-40">
-              <circle
-                cx={startX + notes.length * noteSpacing}
-                cy={70}
-                r="13"
+            <g className="pointer-events-none opacity-45">
+              <rect
+                x={startX + notes.length * noteSpacing - noteSpacing / 2 + 4}
+                y={24}
+                width={noteSpacing - 8}
+                height={96}
+                rx="10"
                 fill="none"
                 stroke="currentColor"
-                strokeDasharray="3 3"
-                className="stroke-duo-green stroke-[1.8]"
+                strokeDasharray="4 3"
+                className="stroke-duo-green fill-duo-green/5 stroke-[1.8]"
               />
               <text
                 x={startX + notes.length * noteSpacing}
-                y={74}
+                y={75}
                 textAnchor="middle"
-                fontSize="14"
+                fontSize="16"
                 fontWeight="900"
                 className="fill-duo-green select-none"
               >

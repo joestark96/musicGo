@@ -46,6 +46,14 @@ class AudioEngine {
 
   constructor() {
     // Lazy AudioContext init on first user touch to comply with modern browser autoplay policies
+    try {
+      const saved = localStorage.getItem('musicgo_instrument');
+      if (saved === 'piano' || saved === 'synth' || saved === 'marimba') {
+        this.instrument = saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
   }
 
   private initContext(): AudioContext {
@@ -69,6 +77,11 @@ class AudioEngine {
 
   public setInstrument(inst: 'piano' | 'synth' | 'marimba') {
     this.instrument = inst;
+    try {
+      localStorage.setItem('musicgo_instrument', inst);
+    } catch {
+      // ignore storage errors
+    }
   }
 
   public getInstrument(): 'piano' | 'synth' | 'marimba' {

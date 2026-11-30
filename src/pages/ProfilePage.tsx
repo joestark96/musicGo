@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { UserProfile } from '../types';
-import { Trophy, Award, Flame, Sparkles, BookCheck, RotateCcw, Volume2, ShieldCheck } from 'lucide-react';
+import { Trophy, Flame, Sparkles, BookCheck, RotateCcw, Pencil, Check, Sliders } from 'lucide-react';
 import { sound } from '../services/sound';
 import { storageService, DEFAULT_PROFILE } from '../services/storageService';
+
+const AVATAR_OPTIONS = ['🧙‍♂️', '🎹', '🎸', '🎻', '🎺', '🥁', '🦊', '🦉', '🎵'];
 
 interface ProfilePageProps {
   profile: UserProfile;
@@ -22,6 +24,24 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   profile,
   onProfileUpdate
 }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editName, setEditName] = useState(profile.username);
+  const [editAvatar, setEditAvatar] = useState(profile.avatar || '🧙‍♂️');
+  const [instrument, setInstrument] = useState<'piano' | 'synth' | 'marimba'>(() => sound.getInstrument());
+
+  const handleSaveProfile = () => {
+    const updated = storageService.updateProfileDetails(editName, editAvatar);
+    onProfileUpdate(updated);
+    setIsEditing(false);
+    sound.playCorrect();
+  };
+
+  const handleInstrumentChange = (inst: 'piano' | 'synth' | 'marimba') => {
+    sound.setInstrument(inst);
+    setInstrument(inst);
+    sound.playNote('C4', 0.3);
+  };
+
   const handleResetProgress = () => {
     if (window.confirm('¿Seguro que deseas reiniciar tu progreso y volver al inicio?')) {
       storageService.saveProfile(DEFAULT_PROFILE);
@@ -40,21 +60,89 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   return (
     <div className="pb-28 pt-4 px-4 max-w-xl mx-auto select-none space-y-6">
       {/* Profile Header */}
-      <div className="bg-white dark:bg-[#1b272c] p-6 rounded-3xl border-2 border-slate-200 dark:border-slate-800 shadow-sm flex items-center space-x-4">
-        <div className="w-20 h-20 rounded-2xl bg-duo-green flex items-center justify-center text-4xl shadow-duo-btn-sm">
-          🧙‍♂️
+      <div className="bg-white dark:bg-[#1b272c] p-6 rounded-3xl border-2 border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <div className="w-20 h-20 rounded-2xl bg-duo-green flex items-center justify-center text-4xl shadow-duo-btn-sm shrink-0">
+              {profile.avatar || '🧙‍♂️'}
+            </div>
+            <div>
+              <h2 className="text-xl font-extrabold text-slate-800 dark:text-white font-['Fredoka']">
+                {profile.username}
+              </h2>
+              <span className="inline-block mt-1 px-3 py-0.5 rounded-full bg-duo-green/15 text-duo-green-dark dark:text-duo-green font-black text-xs">
+                Nivel: {getLevelTitle(profile.xp)}
+              </span>
+              <p className="text-xs text-slate-400 mt-1">
+                Miembro de MusicGo!
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              sound.playTap();
+              setEditName(profile.username);
+              setEditAvatar(profile.avatar || '🧙‍♂️');
+              setIsEditing(!isEditing);
+            }}
+            className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 transition-colors"
+            title="Editar nombre y avatar"
+          >
+            <Pencil className="w-4 h-4" />
+          </button>
         </div>
-        <div>
-          <h2 className="text-xl font-extrabold text-slate-800 dark:text-white font-['Fredoka']">
-            {profile.username}
-          </h2>
-          <span className="inline-block mt-1 px-3 py-0.5 rounded-full bg-duo-green/15 text-duo-green-dark dark:text-duo-green font-black text-xs">
-            Nivel: {getLevelTitle(profile.xp)}
-          </span>
-          <p className="text-xs text-slate-400 mt-1">
-            Miembro de MusicGo!
-          </p>
-        </div>
+
+        {isEditing && (
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div>
+              <label className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1">
+                Tu Nombre
+              </label>
+              <input
+                type="text"
+                maxLength={24}
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-sm text-slate-800 dark:text-white focus:outline-none focus:border-duo-green"
+                placeholder="Tu nombre musical..."
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-black uppercase tracking-wider text-slate-400 block mb-1.5">
+                Elige tu Avatar
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {AVATAR_OPTIONS.map((av) => (
+                  <button
+                    key={av}
+                    type="button"
+                    onClick={() => {
+                      sound.playTap();
+                      setEditAvatar(av);
+                    }}
+                    className={`w-10 h-10 rounded-xl text-xl flex items-center justify-center border-2 transition-all ${
+                      editAvatar === av
+                        ? 'border-duo-green bg-duo-green/15 scale-110'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800'
+                    }`}
+                  >
+                    {av}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              onClick={handleSaveProfile}
+              className="w-full py-2.5 rounded-xl bg-duo-green hover:bg-duo-green-dark text-white font-black text-xs shadow-duo-btn-sm flex items-center justify-center space-x-1.5"
+            >
+              <Check className="w-4 h-4 stroke-[3]" />
+              <span>Guardar Cambios</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Stats Summary Grid */}
@@ -145,6 +233,33 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         <h3 className="font-extrabold text-base text-slate-800 dark:text-white font-['Fredoka']">
           Ajustes de la Aplicación
         </h3>
+
+        {/* Global Instrument Selector */}
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-2">
+          <div className="flex items-center space-x-2 text-xs font-extrabold text-slate-600 dark:text-slate-300">
+            <Sliders className="w-4 h-4 text-duo-blue" />
+            <span>Instrumento Predeterminado</span>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 bg-white dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+            {([
+              { id: 'piano' as const, label: '🎹 Piano' },
+              { id: 'marimba' as const, label: '🪘 Marimba' },
+              { id: 'synth' as const, label: '🎛️ Synth' }
+            ]).map((inst) => (
+              <button
+                key={inst.id}
+                onClick={() => handleInstrumentChange(inst.id)}
+                className={`py-1.5 rounded-lg text-xs font-black transition-all ${
+                  instrument === inst.id
+                    ? 'bg-duo-blue text-white shadow-sm'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                }`}
+              >
+                {inst.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center justify-between">
           <div className="flex items-center space-x-3">
