@@ -37,7 +37,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div
           onClick={onOpenLanding}
           className={`flex items-center shrink-0 ${onOpenLanding ? 'cursor-pointer group' : ''}`}
-          title={onOpenLanding ? 'Ver Landing Page y Descargar APK v1.0.1' : undefined}
+          title={onOpenLanding ? 'Ver Landing Page y Descargar APK v1.0.2' : undefined}
         >
           <div className="w-9 h-9 rounded-xl bg-duo-green overflow-hidden flex items-center justify-center shadow-duo-btn-sm group-hover:scale-105 transition-transform">
             <img src="./logo.png" alt="MusicGo!" className="w-full h-full object-cover" />
@@ -97,9 +97,9 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               onClick={onOpenLanding}
               className="hidden sm:flex h-9 px-2.5 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-xs font-black transition-all shadow-sm items-center justify-center shrink-0"
-              title="Página web oficial y APK v1.0.1"
+              title="Página web oficial y APK v1.0.2"
             >
-              <span>APK v1.0.1</span>
+              <span>APK v1.0.2</span>
             </button>
           )}
         </div>

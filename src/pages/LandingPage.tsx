@@ -107,7 +107,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
     },
     {
       q: '¿Cómo instalo el archivo APK en mi teléfono Android?',
-      a: 'Pulsa el botón "Descargar APK v1.0.1". Una vez descargado el archivo musicgo-v1.0.1.apk, pulsa sobre él en tu barra de descargas o administrador de archivos. Si Android te pregunta, autoriza "Instalar aplicaciones de esta fuente" y ¡listo!'
+      a: 'Pulsa el botón "Descargar APK v1.0.2". Una vez descargado el archivo musicgo-v1.0.2.apk, pulsa sobre él en tu barra de descargas o administrador de archivos. Si Android te pregunta, autoriza "Instalar aplicaciones de esta fuente" y ¡listo!'
     }
   ];
 
@@ -125,7 +125,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
                 MusicGo!
               </span>
               <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-duo-green/15 text-duo-green-dark dark:text-duo-green uppercase tracking-wider">
-                v1.0.1
+                v1.0.2
               </span>
             </div>
           </div>
@@ -142,12 +142,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
             </a>
 
             <a
-              href="./musicgo-v1.0.1.apk"
-              download="musicgo-v1.0.1.apk"
+              href="./musicgo-v1.0.2.apk"
+              download="musicgo-v1.0.2.apk"
               className="hidden md:flex items-center space-x-1.5 px-4 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-xs font-black transition-all"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>APK v1.0.1</span>
+              <span>APK v1.0.2</span>
             </a>
 
             <button
@@ -165,7 +165,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
       <section className="px-4 pt-12 pb-16 max-w-5xl mx-auto text-center space-y-8">
         <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-duo-green/15 text-duo-green-dark dark:text-duo-green text-xs font-black uppercase tracking-wider shadow-sm animate-bounce-subtle">
           <Sparkles className="w-4 h-4 text-duo-yellow fill-duo-yellow" />
-          <span>¡Lanzamiento Oficial Versión 1.0.1!</span>
+          <span>¡Lanzamiento Oficial Versión 1.0.2!</span>
         </div>
 
         <h1 className="text-4xl sm:text-6xl font-black font-['Fredoka'] text-slate-800 dark:text-white leading-[1.1] max-w-3xl mx-auto">
@@ -188,12 +188,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
           </button>
 
           <a
-            href="./musicgo-v1.0.1.apk"
-            download="musicgo-v1.0.1.apk"
+            href="./musicgo-v1.0.2.apk"
+            download="musicgo-v1.0.2.apk"
             className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-white dark:bg-[#1b272c] hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-white border-2 border-slate-200 dark:border-slate-700 hover:border-duo-blue font-black text-base shadow-sm flex items-center justify-center space-x-3 transition-all"
           >
             <Smartphone className="w-5 h-5 text-duo-blue" />
-            <span>Descargar APK v1.0.1</span>
+            <span>Descargar APK v1.0.2</span>
           </a>
         </div>
 
@@ -296,7 +296,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
         </div>
       </section>
 
-      {/* APK v1.0.1 Download Highlight Box */}
+      {/* APK v1.0.2 Download Highlight Box */}
       <section className="px-4 py-12 max-w-4xl mx-auto">
         <div className="bg-gradient-to-br from-emerald-600 to-teal-800 text-white rounded-3xl p-8 sm:p-10 shadow-2xl relative overflow-hidden">
           {/* Background pattern glow */}
@@ -306,7 +306,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
             <div className="space-y-4 text-center md:text-left">
               <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/20 text-xs font-black tracking-wide">
                 <Smartphone className="w-4 h-4" />
-                <span>APK Oficial para Android v1.0.1</span>
+                <span>APK Oficial para Android v1.0.2</span>
               </div>
 
               <h2 className="text-3xl sm:text-4xl font-black font-['Fredoka'] leading-tight">
@@ -328,16 +328,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
             {/* Download Button Card */}
             <div className="flex-shrink-0 w-full sm:w-auto text-center space-y-3">
               <a
-                href="./musicgo-v1.0.1.apk"
-                download="musicgo-v1.0.1.apk"
+                href="./musicgo-v1.0.2.apk"
+                download="musicgo-v1.0.2.apk"
                 className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-white hover:bg-emerald-50 text-emerald-800 font-black text-base shadow-xl flex items-center justify-center space-x-3 transition-transform active:translate-y-1 group"
               >
                 <Download className="w-5 h-5 text-emerald-600 group-hover:scale-110 transition-transform" />
-                <span>Descargar APK v1.0.1</span>
+                <span>Descargar APK v1.0.2</span>
               </a>
 
               <p className="text-[11px] text-emerald-200">
-                Archivo: <code className="bg-emerald-900/40 px-1.5 py-0.5 rounded">musicgo-v1.0.1.apk</code>
+                Archivo: <code className="bg-emerald-900/40 px-1.5 py-0.5 rounded">musicgo-v1.0.2.apk</code>
               </p>
             </div>
           </div>
@@ -556,12 +556,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartApp }) => {
             </button>
 
             <a
-              href="./musicgo-v1.0.1.apk"
-              download="musicgo-v1.0.1.apk"
+              href="./musicgo-v1.0.2.apk"
+              download="musicgo-v1.0.2.apk"
               className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-800 dark:text-white font-black text-sm flex items-center justify-center space-x-2"
             >
               <Download className="w-4 h-4" />
-              <span>Descargar APK v1.0.1</span>
+              <span>Descargar APK v1.0.2</span>
             </a>
           </div>
         </div>

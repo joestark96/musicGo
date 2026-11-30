@@ -274,7 +274,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
             </div>
           </div>
           <span className="px-2.5 py-1 rounded-xl bg-duo-green/15 text-duo-green-dark dark:text-duo-green font-black text-xs">
-            v1.0.1
+            v1.0.2
           </span>
         </div>
 
