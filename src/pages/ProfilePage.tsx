@@ -1,8 +1,25 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { UserProfile } from '../types';
-import { Trophy, Flame, Sparkles, BookCheck, RotateCcw, Pencil, Check, Sliders } from 'lucide-react';
+import { Trophy, Flame, Sparkles, BookCheck, RotateCcw, Pencil, Check, Sliders, Download, RefreshCw } from 'lucide-react';
 import { sound } from '../services/sound';
 import { storageService, DEFAULT_PROFILE } from '../services/storageService';
+import pkg from '../../package.json';
+
+const CURRENT_VERSION = pkg.version;
+const VERSION_CHECK_URL = 'https://raw.githubusercontent.com/joestark96/musicGo/main/public/version.json';
+
+function isNewerVersion(remote: string, current: string): boolean {
+  const rParts = remote.replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const cParts = current.replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+  const len = Math.max(rParts.length, cParts.length);
+  for (let i = 0; i < len; i++) {
+    const r = rParts[i] || 0;
+    const c = cParts[i] || 0;
+    if (r > c) return true;
+    if (r < c) return false;
+  }
+  return false;
+}
 
 const AVATAR_OPTIONS = ['🧙‍♂️', '🎹', '🎸', '🎻', '🎺', '🥁', '🦊', '🦉', '🎵'];
 
@@ -28,6 +45,39 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
   const [editName, setEditName] = useState(profile.username);
   const [editAvatar, setEditAvatar] = useState(profile.avatar || '🧙‍♂️');
   const [instrument, setInstrument] = useState<'piano' | 'synth' | 'marimba'>(() => sound.getInstrument());
+  const [updateStatus, setUpdateStatus] = useState<'idle' | 'checking' | 'available' | 'up-to-date' | 'error'>('idle');
+  const [latestVersion, setLatestVersion] = useState<string | null>(null);
+  const [apkDownloadUrl, setApkDownloadUrl] = useState<string>('');
+
+  const checkForUpdates = useCallback(async (silent = false) => {
+    if (!silent) sound.playTap();
+    setUpdateStatus('checking');
+    try {
+      const res = await fetch(`${VERSION_CHECK_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('Network error');
+      const data = await res.json();
+      const remoteVer = String(data.version || '').trim();
+      const apkUrl =
+        data.apkUrl ||
+        `https://github.com/joestark96/musicGo/raw/main/public/musicgo-v${remoteVer}.apk`;
+
+      if (remoteVer && isNewerVersion(remoteVer, CURRENT_VERSION)) {
+        setLatestVersion(remoteVer);
+        setApkDownloadUrl(apkUrl);
+        setUpdateStatus('available');
+        if (!silent) sound.playCorrect();
+      } else {
+        setLatestVersion(remoteVer || CURRENT_VERSION);
+        setUpdateStatus('up-to-date');
+      }
+    } catch {
+      setUpdateStatus(silent ? 'idle' : 'error');
+    }
+  }, []);
+
+  useEffect(() => {
+    checkForUpdates(true);
+  }, [checkForUpdates]);
 
   const handleSaveProfile = () => {
     const updated = storageService.updateProfileDetails(editName, editAvatar);
@@ -261,21 +311,63 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
           </div>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <img src="./logo.png" alt="MusicGo!" className="w-10 h-10 rounded-xl shadow-sm" />
-            <div>
-              <div className="font-extrabold text-sm text-slate-800 dark:text-white font-['Fredoka']">
-                MusicGo!
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                Aprende Música Jugando
+        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <img src="./logo.png" alt="MusicGo!" className="w-10 h-10 rounded-xl shadow-sm" />
+              <div>
+                <div className="font-extrabold text-sm text-slate-800 dark:text-white font-['Fredoka']">
+                  MusicGo!
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Aprende Música Jugando
+                </div>
               </div>
             </div>
+            <span className="px-2.5 py-1 rounded-xl bg-duo-green/15 text-duo-green-dark dark:text-duo-green font-black text-xs">
+              v{CURRENT_VERSION}
+            </span>
           </div>
-          <span className="px-2.5 py-1 rounded-xl bg-duo-green/15 text-duo-green-dark dark:text-duo-green font-black text-xs">
-            v1.0.2
-          </span>
+
+          {updateStatus === 'available' && latestVersion ? (
+            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 space-y-2.5">
+              <div className="flex items-center justify-between text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
+                <span>🎉 ¡Nueva versión v{latestVersion} disponible!</span>
+              </div>
+              <a
+                href={apkDownloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={`musicgo-v${latestVersion}.apk`}
+                onClick={() => sound.playCorrect()}
+                className="w-full py-2.5 px-4 rounded-xl bg-duo-green hover:bg-duo-green-dark text-white font-black text-xs flex items-center justify-center space-x-2 shadow-duo-btn-sm transition-transform active:translate-y-0.5"
+              >
+                <Download className="w-4 h-4" />
+                <span>Descargar APK v{latestVersion}</span>
+              </a>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                {updateStatus === 'checking'
+                  ? 'Buscando actualizaciones...'
+                  : updateStatus === 'up-to-date'
+                  ? `✅ Tienes la última versión (v${CURRENT_VERSION})`
+                  : updateStatus === 'error'
+                  ? '⚠️ Sin conexión para verificar'
+                  : 'Comprobar si hay una nueva versión'}
+              </span>
+              <button
+                type="button"
+                onClick={() => checkForUpdates(false)}
+                disabled={updateStatus === 'checking'}
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-duo-blue text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center space-x-1.5 shadow-sm transition-all disabled:opacity-60 shrink-0"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-duo-blue ${updateStatus === 'checking' ? 'animate-spin' : ''}`} />
+                <span>Buscar</span>
+              </button>
+            </div>
+          )}
         </div>
 
         <button

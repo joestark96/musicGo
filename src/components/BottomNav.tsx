@@ -74,7 +74,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) 
     { id: 'theory' as NavTab, label: 'Manual de Teoría', desc: 'Guía completa con ejemplos sonoros', icon: BookOpen, color: 'text-sky-500 bg-sky-50 dark:bg-sky-950/40' },
     { id: 'flashcards' as NavTab, label: 'Flashcards de Repaso', desc: 'Tarjetas interactivas de símbolos y ritmo', icon: Layers, color: 'text-emerald-500 bg-emerald-50 dark:bg-emerald-950/40' },
     { id: 'profile' as NavTab, label: 'Mi Perfil y Logros', desc: 'Estadísticas, insignias y racha', icon: User, color: 'text-purple-500 bg-purple-50 dark:bg-purple-950/40' },
-    { id: 'landing' as NavTab, label: 'Landing Page & APK', desc: 'Página oficial y descarga directa de APK v1.0.2', icon: Smartphone, color: 'text-teal-500 bg-teal-50 dark:bg-teal-950/40' },
+    { id: 'landing' as NavTab, label: 'Landing Page & APK', desc: 'Página oficial y descarga directa de APK v1.0.4', icon: Smartphone, color: 'text-teal-500 bg-teal-50 dark:bg-teal-950/40' },
   ];
 
   const moreTabs = Capacitor.isNativePlatform()
