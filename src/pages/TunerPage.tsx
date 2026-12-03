@@ -49,7 +49,8 @@ const INSTRUMENT_TUNINGS: Record<string, { label: string; strings: { note: strin
   }
 };
 
-// Autocorrelation pitch detection (returns Hz or -1 if silence/noise)
+// Normalized Square Difference Function (NSDF / McLeod) pitch detection
+// Returns Hz or -1 if silence / non-periodic background noise
 const autoCorrelate = (buf: Float32Array, sampleRate: number): number => {
   const SIZE = buf.length;
   let rms = 0;
@@ -58,59 +59,71 @@ const autoCorrelate = (buf: Float32Array, sampleRate: number): number => {
     rms += val * val;
   }
   rms = Math.sqrt(rms / SIZE);
-  if (rms < 0.004) return -1;
+  // Reject quiet ambient/background noise
+  if (rms < 0.012) return -1;
 
-  let r1 = 0;
-  let r2 = SIZE - 1;
-  const thres = 0.2;
-  for (let i = 0; i < SIZE / 2; i++) {
-    if (Math.abs(buf[i]) < thres) {
-      r1 = i;
-      break;
-    }
-  }
-  for (let i = 1; i < SIZE / 2; i++) {
-    if (Math.abs(buf[SIZE - i]) < thres) {
-      r2 = SIZE - i;
-      break;
-    }
-  }
+  const minLag = Math.max(16, Math.floor(sampleRate / 1400));
+  const maxLag = Math.min(Math.floor(SIZE / 2), Math.floor(sampleRate / 40));
+  if (maxLag <= minLag) return -1;
 
-  const trimmed = buf.slice(r1, r2);
-  const len = trimmed.length;
-  if (len < 16) return -1;
-
-  const c = new Float32Array(len);
-  for (let i = 0; i < len; i++) {
-    let sum = 0;
-    for (let j = 0; j < len - i; j++) {
-      sum += trimmed[j] * trimmed[j + i];
+  const nsdf = new Float32Array(maxLag + 1);
+  for (let tau = minLag; tau <= maxLag; tau++) {
+    let acf = 0;
+    let divisor = 0;
+    const limit = SIZE - tau;
+    for (let j = 0; j < limit; j++) {
+      const a = buf[j];
+      const b = buf[j + tau];
+      acf += a * b;
+      divisor += a * a + b * b;
     }
-    c[i] = sum;
+    nsdf[tau] = divisor > 0 ? (2 * acf) / divisor : 0;
   }
 
-  let d = 0;
-  while (d < len - 1 && c[d] > c[d + 1]) d++;
-  let maxval = -1;
-  let maxpos = -1;
-  for (let i = d; i < len; i++) {
-    if (c[i] > maxval) {
-      maxval = c[i];
-      maxpos = i;
+  // Find key maxima (positive lobes) and pick the first strong fundamental peak
+  const peaks: { tau: number; val: number }[] = [];
+  let inPositive = false;
+  let bestTau = -1;
+  let bestVal = -1;
+  let globalMax = -1;
+
+  for (let tau = minLag; tau <= maxLag; tau++) {
+    const v = nsdf[tau];
+    if (v > 0) {
+      inPositive = true;
+      if (v > bestVal) {
+        bestVal = v;
+        bestTau = tau;
+      }
+      if (v > globalMax) globalMax = v;
+    } else if (inPositive) {
+      if (bestTau > 0) peaks.push({ tau: bestTau, val: bestVal });
+      inPositive = false;
+      bestTau = -1;
+      bestVal = -1;
     }
   }
+  if (inPositive && bestTau > 0) {
+    peaks.push({ tau: bestTau, val: bestVal });
+  }
 
-  if (maxpos <= 0) return -1;
+  // Require high periodicity clarity (>= 0.72) to ignore background room noise
+  if (peaks.length === 0 || globalMax < 0.72) return -1;
+
+  // Pick the first peak that reaches at least 90% of the global maximum (avoids octave errors)
+  const threshold = Math.max(0.72, globalMax * 0.9);
+  const chosen = peaks.find((p) => p.val >= threshold) || peaks[0];
+  const maxpos = chosen.tau;
 
   // Parabolic interpolation for sub-sample precision
   let T0 = maxpos;
-  if (maxpos > 0 && maxpos < len - 1) {
-    const x1 = c[maxpos - 1];
-    const x2 = c[maxpos];
-    const x3 = c[maxpos + 1];
+  if (maxpos > minLag && maxpos < maxLag) {
+    const x1 = nsdf[maxpos - 1];
+    const x2 = nsdf[maxpos];
+    const x3 = nsdf[maxpos + 1];
     const a = (x1 + x3 - 2 * x2) / 2;
     const b = (x3 - x1) / 2;
-    if (a) T0 = T0 - b / (2 * a);
+    if (a !== 0) T0 = T0 - b / (2 * a);
   }
 
   const freq = sampleRate / T0;
@@ -189,14 +202,28 @@ export const TunerPage: React.FC = () => {
       }
 
       const source = ctx.createMediaStreamSource(stream);
+
+      // Band-pass filter (55 Hz - 1500 Hz) to cut room rumble and high-frequency hiss
+      const highpass = ctx.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.value = 55;
+      highpass.Q.value = 0.7;
+
+      const lowpass = ctx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.value = 1500;
+      lowpass.Q.value = 0.7;
+
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 2048;
+      analyser.fftSize = 4096;
 
       // Android Chromium WebView requires an active sink on the audio graph to pull mic frames
       const silentGain = ctx.createGain();
       silentGain.gain.value = 0;
 
-      source.connect(analyser);
+      source.connect(highpass);
+      highpass.connect(lowpass);
+      lowpass.connect(analyser);
       analyser.connect(silentGain);
       silentGain.connect(ctx.destination);
 
@@ -205,37 +232,62 @@ export const TunerPage: React.FC = () => {
       setIsListening(true);
 
       const buffer = new Float32Array(analyser.fftSize);
+      const recentFreqs: number[] = [];
+      let silenceFrames = 0;
+      let lastFrameTime = 0;
 
-      const updatePitch = () => {
-        analyser.getFloatTimeDomainData(buffer);
-        const rawFreq = autoCorrelate(buffer, ctx.sampleRate);
+      const updatePitch = (now: number) => {
+        // Run analysis at ~25-30 fps for responsiveness without CPU heat
+        if (now - lastFrameTime >= 33) {
+          lastFrameTime = now;
+          analyser.getFloatTimeDomainData(buffer);
+          const rawFreq = autoCorrelate(buffer, ctx.sampleRate);
 
-        if (rawFreq > 0) {
-          const smoothed = smoothFreqRef.current
-            ? smoothFreqRef.current * 0.65 + rawFreq * 0.35
-            : rawFreq;
-          smoothFreqRef.current = smoothed;
+          if (rawFreq > 0) {
+            silenceFrames = 0;
+            recentFreqs.push(rawFreq);
+            if (recentFreqs.length > 3) recentFreqs.shift();
 
-          const midiFloat = 69 + 12 * Math.log2(smoothed / refA4);
-          const midiRound = Math.round(midiFloat);
-          const cents = Math.round((midiFloat - midiRound) * 100);
-          const noteIdx = ((midiRound % 12) + 12) % 12;
-          const note = NOTE_STRINGS[noteIdx];
-          const octave = Math.floor(midiRound / 12) - 1;
+            // Require at least 2 consistent frames (median filter) to block single-frame noise spikes
+            if (recentFreqs.length >= 2) {
+              const sorted = [...recentFreqs].sort((a, b) => a - b);
+              const medianFreq = sorted[Math.floor(sorted.length / 2)];
+              const smoothed = smoothFreqRef.current
+                ? Math.abs(medianFreq - smoothFreqRef.current) / smoothFreqRef.current > 0.25
+                  ? medianFreq
+                  : smoothFreqRef.current * 0.65 + medianFreq * 0.35
+                : medianFreq;
+              smoothFreqRef.current = smoothed;
 
-          setDetected({
-            freq: Number(smoothed.toFixed(1)),
-            note,
-            solfege: SOLFEGE_MAP[note] || note,
-            octave,
-            cents
-          });
+              const midiFloat = 69 + 12 * Math.log2(smoothed / refA4);
+              const midiRound = Math.round(midiFloat);
+              const cents = Math.round((midiFloat - midiRound) * 100);
+              const noteIdx = ((midiRound % 12) + 12) % 12;
+              const note = NOTE_STRINGS[noteIdx];
+              const octave = Math.floor(midiRound / 12) - 1;
+
+              setDetected({
+                freq: Number(smoothed.toFixed(1)),
+                note,
+                solfege: SOLFEGE_MAP[note] || note,
+                octave,
+                cents
+              });
+            }
+          } else {
+            silenceFrames += 1;
+            if (silenceFrames > 14) {
+              recentFreqs.length = 0;
+              smoothFreqRef.current = null;
+              setDetected(null);
+            }
+          }
         }
 
         rafRef.current = requestAnimationFrame(updatePitch);
       };
 
-      updatePitch();
+      rafRef.current = requestAnimationFrame(updatePitch);
     } catch (err) {
       const errMsg = err instanceof Error ? ` (${err.name}: ${err.message})` : '';
       setMicError(`No se pudo acceder al micrófono. Verifica los permisos de audio en tu navegador o dispositivo.${errMsg}`);
