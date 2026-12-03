@@ -58,7 +58,7 @@ const autoCorrelate = (buf: Float32Array, sampleRate: number): number => {
     rms += val * val;
   }
   rms = Math.sqrt(rms / SIZE);
-  if (rms < 0.012) return -1;
+  if (rms < 0.004) return -1;
 
   let r1 = 0;
   let r2 = SIZE - 1;
@@ -162,21 +162,43 @@ export const TunerPage: React.FC = () => {
 
   const startTuner = async () => {
     setMicError(null);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setMicError('Tu dispositivo o navegador no soporta captura de micrófono (getUserMedia).');
+      return;
+    }
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: false,
-          autoGainControl: false,
-          noiseSuppression: false
-        }
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            autoGainControl: false,
+            noiseSuppression: false
+          }
+        });
+      } catch {
+        // Fallback for Android devices that reject raw audio constraints
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
 
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 2048;
+
+      // Android Chromium WebView requires an active sink on the audio graph to pull mic frames
+      const silentGain = ctx.createGain();
+      silentGain.gain.value = 0;
+
       source.connect(analyser);
+      analyser.connect(silentGain);
+      silentGain.connect(ctx.destination);
 
       audioCtxRef.current = ctx;
       streamRef.current = stream;
@@ -214,8 +236,9 @@ export const TunerPage: React.FC = () => {
       };
 
       updatePitch();
-    } catch {
-      setMicError('No se pudo acceder al micrófono. Verifica los permisos de audio en tu navegador o dispositivo.');
+    } catch (err) {
+      const errMsg = err instanceof Error ? ` (${err.name}: ${err.message})` : '';
+      setMicError(`No se pudo acceder al micrófono. Verifica los permisos de audio en tu navegador o dispositivo.${errMsg}`);
       stopTuner();
     }
   };
